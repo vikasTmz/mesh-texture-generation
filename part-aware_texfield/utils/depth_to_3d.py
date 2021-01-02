@@ -3,7 +3,7 @@ Reproject and transform object giving depth image
 '''
 import numpy as np
 import pdb
-import open3d as o3d
+#import open3d as o3d
 from scipy.spatial.transform import Rotation as R_
 import scipy.linalg as linalg
 import math
