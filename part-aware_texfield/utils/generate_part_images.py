@@ -43,8 +43,8 @@ def load_partseg_file(filename):
 	return annotations
 
 def main():
-    PATH = "../../../ShapeNet/shapenet_textfield_car/1acfbda4ce0ec524bedced414fad522f"
-    annotations = load_partseg_file("../../../ShapeNet/shapenetcore_partanno_segmentation_benchmark_v0_normal/02958343/1acfbda4ce0ec524bedced414fad522f.txt")
+    PATH = "../testing_data/1acfbda4ce0ec524bedced414fad522f"
+    annotations = load_partseg_file("../testing_data/1acfbda4ce0ec524bedced414fad522f/1acfbda4ce0ec524bedced414fad522f.txt")
     for idx in range(0,1):
         depth = cv2.imread(PATH + '/depth/00' + str(idx) + '.exr', -1)
         rgb = cv2.imread(PATH + '/image/00' + str(idx) + '.png')
