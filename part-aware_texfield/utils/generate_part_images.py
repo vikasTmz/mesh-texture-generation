@@ -6,6 +6,7 @@ import random
 import string
 
 import torch
+from chamfer_distance import ChamferDistance
 
 from depth_to_3d import depth_map_to_3d_torch 
 
@@ -14,6 +15,11 @@ def closest_node(node, nodes):
     deltas = nodes - node
     dist_2 = np.einsum('ij,ij->i', deltas, deltas)
     return np.argmin(dist_2)
+
+def chamfer_distance(node, nodes):
+	chamfer_dist = ChamferDistance()
+	dist1, dist2, idx1, idx2 = chamfer_dist(node, nodes)
+	print(dist1, dist2, idx1, idx2)
 
 def load_partseg_file(filename):
 	f = open(filename)
@@ -61,6 +67,7 @@ def main():
         		# print(int(mask_numpy[i,j]))
         		if int(mask_numpy[i,j]):
         			closest_index = closest_node(pt, annotations["pt"])
+        			chamfer_distance(pt, annotations["pt"])
         			label = annotations["label"][closest_index]
         			rgb[j,i] = label
         			# print(label)
