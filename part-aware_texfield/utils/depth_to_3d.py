@@ -85,12 +85,11 @@ def depth_map_to_3d_torch(depth, cam_K, cam_W):
 
     loc3d = loc3d[:3,:,:].to(device)
     mask = mask.to(device)
-    # loc3d = loc3d.view(3, N * M)
-    return loc3d, mask
+    return loc3d.view(3, N * M), loc3d, mask
 
 
 def main():
-    PATH = "../../../ShapeNet/shapenet_textfield_car/1acfbda4ce0ec524bedced414fad522f"
+    PATH = "../testing_data/1acfbda4ce0ec524bedced414fad522f"
 
 
     # filename = ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(7))
@@ -109,12 +108,14 @@ def main():
         cam_K = camera_param["camera_mat_"+str(j)]
         cam_W = camera_param["world_mat_"+str(j)]
 
-        loc3d, mask = depth_map_to_3d_torch(depth, cam_K, cam_W)
+        loc3d, _, mask = depth_map_to_3d_torch(depth, cam_K, cam_W)
         loc3d_numpy = loc3d.cpu().detach().numpy() 
-        print(loc3d.shape)
-        # for i in range(0, loc3d.shape[-1]):
-        #     f.write('v ' + str(loc3d_numpy[0,i]) + ' ' + str(loc3d_numpy[1,i]) + ' ' + str(loc3d_numpy[2,i]) + \
-        #      ' ' + str(rgb[i%size,i//size,2]) + ' ' + str(rgb[i%size,i//size,1]) + ' ' + str(rgb[i%size,i//size,0]) + '\n')
+
+        for i in range(0, loc3d.shape[-1]):
+            f.write('v ' + str(loc3d_numpy[0,i]) + ' ' + str(loc3d_numpy[1,i]) + ' ' + str(loc3d_numpy[2,i]) + \
+             ' ' + str(rgb[i%size,i//size,2]) + ' ' + str(rgb[i%size,i//size,1]) + ' ' + str(rgb[i%size,i//size,0]) + '\n')
 
 
     f.close()
+
+main()

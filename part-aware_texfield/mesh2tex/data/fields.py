@@ -137,18 +137,24 @@ class PointCloudField(Field):
         complete = (self.file_name in files)
         return complete
 
-
+#changed
 class DepthImageVisualizeField(Field):
-    def __init__(self, folder_name_img, folder_name_depth, transform_img=None, transform_depth=None,
-                 extension_img='jpg', extension_depth='exr', random_view=True,
+    def __init__(self, folder_name_img, folder_name_label, folder_name_depth, transform_img=None, transform_label=None, transform_depth=None,
+                 extension_img='jpg', extension_label='png', extension_depth='exr', random_view=True,
                  with_camera=False,
                  imageio_kwargs=dict()):
         self.folder_name_img = folder_name_img
+        self.folder_name_label = folder_name_label
         self.folder_name_depth = folder_name_depth
+        
         self.transform_depth = transform_depth
         self.transform_img = transform_img
+        self.transform_label = transform_label
+        
         self.extension_img = extension_img
+        self.extension_label = extension_label
         self.extension_depth = extension_depth
+
         self.random_view = random_view
         self.with_camera = with_camera
         self.imageio_kwargs = dict()
@@ -157,15 +163,22 @@ class DepthImageVisualizeField(Field):
         folder_img = os.path.join(model_path, self.folder_name_img)
         files_img = glob.glob(os.path.join(folder_img, '*.%s' % self.extension_img))
         files_img.sort()
+
+        folder_label = os.path.join(model_path, self.folder_name_label)
+        files_label = glob.glob(os.path.join(folder_label, '*.%s' % self.extension_label))
+        files_label.sort()
+
         folder_depth = os.path.join(model_path, self.folder_name_depth)
         files_depth = glob.glob(os.path.join(folder_depth, '*.%s' % self.extension_depth))
         files_depth.sort()
+
         if self.random_view:
             idx_img = random.randint(0, len(files_img)-1)
         else:
             idx_img = 0
         
         image_all = []
+        label_all = []
         depth_all = []
         Rt = []
         K = []
@@ -174,6 +187,7 @@ class DepthImageVisualizeField(Field):
 
         for i in range(len(files_img)):
             filename_img = files_img[i]
+            filename_label = files_label[i]
             filename_depth = files_depth[i]
 
             image = imageio.imread(filename_img, **self.imageio_kwargs)
@@ -181,6 +195,12 @@ class DepthImageVisualizeField(Field):
             
             if image.shape[2] == 4:
                 image = image[:,:,:3]
+
+            label = imageio.imread(filename_label, **self.imageio_kwargs)
+            label = np.asarray(label)
+            
+            if label.shape[2] == 4:
+                label = label[:,:,:3]
 
             depth = imageio.imread(filename_depth, **self.imageio_kwargs)
 
@@ -194,12 +214,22 @@ class DepthImageVisualizeField(Field):
             if self.transform_img is not None:
                 image = self.transform_img(image)
 
+            if label.dtype == np.uint8:
+                label = label.astype(np.float32) / 255
+            else:
+                label = label.astype(np.float32)
+
+            if self.transform_label is not None:
+                label = self.transform_label(label)
+
             if self.transform_depth is not None:
                 depth = self.transform_depth(depth)
 
             image = image.transpose(2, 0, 1)
+            label = label.transpose(2, 0, 1)
             depth = depth.transpose(2, 0, 1)
             image_all.append(image)
+            label_all.append(label)
             depth_all.append(depth)
 
             camera_file = os.path.join(folder_depth, 'cameras.npz')
@@ -209,6 +239,7 @@ class DepthImageVisualizeField(Field):
 
         data = {
             'img': np.stack(image_all),
+            'label': np.stack(label_all),
             'depth': np.stack(depth_all)
             }
 
@@ -220,16 +251,22 @@ class DepthImageVisualizeField(Field):
 
 # Image field
 class DepthImageField(Field):
-    def __init__(self, folder_name_img, folder_name_depth, transform_img=None, transform_depth=None,
-                 extension_img='jpg', extension_depth='exr', random_view=True,
+    def __init__(self, folder_name_img, folder_name_label, folder_name_depth, transform_img=None, transform_label=None, transform_depth=None,
+                 extension_img='jpg', extension_label='jpg', extension_depth='exr', random_view=True,
                  with_camera=False,
                  imageio_kwargs=dict()):
         self.folder_name_img = folder_name_img
+        self.folder_name_label = folder_name_label
         self.folder_name_depth = folder_name_depth
+        
         self.transform_depth = transform_depth
         self.transform_img = transform_img
+        self.transform_label = transform_label
+        
         self.extension_img = extension_img
+        self.extension_label = extension_label
         self.extension_depth = extension_depth
+
         self.random_view = random_view
         self.with_camera = with_camera
         self.imageio_kwargs = dict()
@@ -238,6 +275,11 @@ class DepthImageField(Field):
         folder_img = os.path.join(model_path, self.folder_name_img)
         files_img = glob.glob(os.path.join(folder_img, '*.%s' % self.extension_img))
         files_img.sort()
+
+        folder_label = os.path.join(model_path, self.folder_name_label)
+        files_label = glob.glob(os.path.join(folder_label, '*.%s' % self.extension_label))
+        files_label.sort()
+
         folder_depth = os.path.join(model_path, self.folder_name_depth)
         files_depth = glob.glob(os.path.join(folder_depth, '*.%s' % self.extension_depth))
         files_depth.sort()
@@ -247,12 +289,18 @@ class DepthImageField(Field):
             idx_img = 0
 
         filename_img = files_img[idx_img]
+        filename_label = files_label[idx_img]
         filename_depth = files_depth[idx_img]
 
         image = imageio.imread(filename_img, **self.imageio_kwargs)
         image = np.asarray(image)
         if image.shape[2] == 4:
             image = image[:,:,:3]
+
+        label = imageio.imread(filename_label, **self.imageio_kwargs)
+        label = np.asarray(label)
+        if label.shape[2] == 4:
+            label = label[:,:,:3]
 
         depth = imageio.imread(filename_depth, **self.imageio_kwargs)
 
@@ -263,18 +311,28 @@ class DepthImageField(Field):
         else:
             image = image.astype(np.float32)
 
+        if label.dtype == np.uint8:
+            label = label.astype(np.float32) / 255
+        else:
+            label = label.astype(np.float32)
+
         if self.transform_img is not None:
             image = self.transform_img(image)
+
+        if self.transform_label is not None:
+            label = self.transform_label(label)
 
         if self.transform_depth is not None:
             depth = self.transform_depth(depth)
 
         image = image.transpose(2, 0, 1)
+        label = label.transpose(2, 0, 1)
         #TODO adapt depth transpose
         depth = depth.transpose(2, 0, 1)
 
         data = {
             'img': image,
+            'label': label,
             'depth': depth
             }
 

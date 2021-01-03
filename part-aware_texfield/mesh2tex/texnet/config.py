@@ -94,7 +94,12 @@ def get_dataset(mode, cfg, input_sampling=True):
     pcl_knn = cfg['data']['pcl_knn']
     
     # Fields
+    #changed
     transform_img = transforms.Compose([
+        data.ResizeImage((img_size, img_size), order=0),
+    ])
+
+    transform_label = transforms.Compose([
         data.ResizeImage((img_size, img_size), order=0),
     ])
 
@@ -116,8 +121,8 @@ def get_dataset(mode, cfg, input_sampling=True):
     if mode == 'train':
         fields = {
             '2d': data.DepthImageField(
-                'image', 'depth', transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True),
+                'image', 'partlabel', 'depth', transform_img, transform_label, transform_depth,
+                'png', 'png', 'exr', with_camera=True, random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
                                           transform_img_input, 'jpg'),
@@ -127,8 +132,8 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'val_eval':
         fields = {
             '2d': data.DepthImageField(
-                'image', 'depth', transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True),
+                'image', 'partlabel', 'depth', transform_img, transform_label, transform_depth,
+                'png', 'png', 'exr', with_camera=True, random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
                                           transform_img_input, 'jpg'),
@@ -138,8 +143,8 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'val_vis':
         fields = {
             '2d': data.DepthImageVisualizeField(
-                'visualize/image', 'visualize/depth', 
-                transform_img, transform_depth, 'png',
+                'visualize/image', 'visualize/partlabel', 'visualize/depth', 
+                transform_img, transform_label, transform_depth, 'png', 'png',
                 'exr', with_camera=True, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
@@ -151,9 +156,9 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'test_eval':
         fields = {
             '2d': data.DepthImageVisualizeField(
-                'image', 'depth', 
-                transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True
+                'image', 'partlabel', 'depth', 
+                transform_img, transform_label, transform_depth, 'png',
+                'png', 'exr', with_camera=True, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
@@ -166,8 +171,8 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'test_vis':
         fields = {
             '2d': data.DepthImageVisualizeField(
-                'visualize/image', 'visualize/depth', 
-                transform_img, transform_depth, 'png',
+                'visualize/image', 'visualize/partlabel', 'visualize/depth', 
+                transform_img, transform_label, transform_depth, 'png', 'png',
                 'exr', with_camera=True, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
