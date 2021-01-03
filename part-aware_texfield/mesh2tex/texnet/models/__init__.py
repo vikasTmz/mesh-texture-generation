@@ -74,17 +74,20 @@ class TextureNetwork(nn.Module):
             z = self.get_z_from_prior((batch_size,), sample=sample)
 
         loc3d = loc3d.view(batch_size, 3, N * M)
-        x = self.decode(loc3d, geom_descr, z)
-        x = x.view(batch_size, 3, N, M)
+        out = self.decode(loc3d, geom_descr, z)
+        out = out.view(batch_size, 6, N, M)
+        x = out[:,:3,:,:]
+        y = out[:,3:,:,:]
 
         if self.white_bg is False:
             x_bg = torch.zeros_like(x)
         else:
             x_bg = torch.ones_like(x)
 
-        img = (mask * x).permute(0, 1, 3, 2) + (1 - mask.permute(0, 1, 3, 2)) * x_bg
+        color_img = (mask * x).permute(0, 1, 3, 2) + (1 - mask.permute(0, 1, 3, 2)) * x_bg
+        label_img = (mask * y).permute(0, 1, 3, 2) + (1 - mask.permute(0, 1, 3, 2)) * x_bg
 
-        return img
+        return color_img, label_img
 
     def load_mesh2facecenter(in_path):
         mesh = trimesh.load(in_path, process=False)

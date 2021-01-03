@@ -11,7 +11,7 @@ from mesh2tex.training import BaseTrainer
 import mesh2tex.utils.FID.feature_l1 as feature_l1
 import mesh2tex.utils.SSIM_L1.ssim_l1_score as SSIM
 
-
+#changed
 class Trainer(BaseTrainer):
     '''
     Subclass of Basetrainer for defining train_step, eval_step and visualize
@@ -232,25 +232,30 @@ class Trainer(BaseTrainer):
 
         # Get data
         depth = batch['2d.depth'].to(self.device)
-        img_real = batch['2d.img'].to(self.device)
+        color_img_real = batch['2d.img'].to(self.device)
+        label_img_real = batch['2d.label'].to(self.device)
         cam_K = batch['2d.camera_mat'].to(self.device)
         cam_W = batch['2d.world_mat'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
         condition = batch['condition'].to(self.device)
 
         # Loss on fake
-        img_fake = model_g(depth, cam_K, cam_W, mesh_repr, condition)
-        loss_pix = 0
+        color_img_fake, label_img_fake = model_g(depth, cam_K, cam_W, mesh_repr, condition)
+        loss_color_pix = 0
+        loss_label_pix = 0
+
         loss_gan = 0
 
         if self.pix_loss is True:
-            loss_pix = self.compute_loss(img_fake, img_real)
+            loss_color_pix = self.compute_loss(color_img_fake, color_img_real)
+            loss_label_pix = self.compute_loss(label_img_fake, label_img_real)
+
         if self.gan_loss is True:
-            d_fake = model_d(img_fake, depth, mesh_repr)
+            d_fake = model_d(color_img_fake, depth, mesh_repr)
             loss_gan = self.compute_gan_loss(d_fake, 1)
 
         # weighting
-        loss = self.w_pix * loss_pix + self.w_gan * loss_gan
+        loss = self.w_pix * loss_color_pix + self.w_pix * loss_label_pix + self.w_gan * loss_gan
         loss.backward()
 
         # Gradient step
@@ -295,7 +300,8 @@ class Trainer(BaseTrainer):
         Evaluation step with L1, SSIM, featl1 metrics
         '''
         depth = batch['2d.depth'].to(self.device)
-        img_real = batch['2d.img'].to(self.device)
+        color_img_real = batch['2d.img'].to(self.device)
+        label_img_real = batch['2d.label'].to(self.device)
         cam_K = batch['2d.camera_mat'].to(self.device)
         cam_W = batch['2d.world_mat'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
@@ -310,16 +316,18 @@ class Trainer(BaseTrainer):
 
         # Predict
         with torch.no_grad():
-            img_fake = model_g(depth, cam_K, cam_W, mesh_repr, condition)
+            color_img_fake, label_img_fake = model_g(depth, cam_K, cam_W, mesh_repr, condition)
         
         # Derive metrics
-        loss_val = self.compute_loss(img_fake, img_real)
+        color_loss_val = self.compute_loss(color_img_fake, color_img_real)
+        label_loss_val = self.compute_loss(label_img_fake, label_img_real)
+
         ssim, l1 = SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = feature_l1.calculate_feature_l1_given_tensors(
             img_fake, img_real, img_real.size(0), True, 2048)
 
-        loss_val_dict = {'loss_val': loss_val.item(), 'SSIM': ssim, 
-                         'featl1': featl1}
+        loss_val_dict = {'loss_val': color_loss_val.item(), 'label_loss_val' :label_loss_val.item(), 
+                        'SSIM': ssim, 'featl1': featl1}
         return loss_val_dict
 
     def visualize(self, batch):
@@ -327,7 +335,8 @@ class Trainer(BaseTrainer):
         Visualization step
         '''
         depth = batch['2d.depth'].to(self.device)
-        img_real = batch['2d.img'].to(self.device)
+        color_img_real = batch['2d.img'].to(self.device)
+        label_img_real = batch['2d.label'].to(self.device)
         cam_K = batch['2d.camera_mat'].to(self.device)
         cam_W = batch['2d.world_mat'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
@@ -355,7 +364,8 @@ class Trainer(BaseTrainer):
             }
 
             depth_ = depth[j]
-            img_real_ = img_real[j]
+            color_img_real_ = color_img_real[j]
+            label_img_real_ = label_img_real[j]
             if len(condition.size()) == 1:
                 condition_ = condition[j].expand(num_views)
             else:
@@ -367,17 +377,21 @@ class Trainer(BaseTrainer):
             cam_W_ = cam_W[j]
 
             # save real images
-            save_image(img_real_,
+            save_image(color_img_real_,
+                       os.path.join(self.vis_dir, 'color_real_%i.png' % j))
+            save_image(label_img_real_,
                        os.path.join(self.vis_dir, 'real_%i.png' % j))
 
             # predict fake images and save
             self.model_g.eval()
             with torch.no_grad():
-                img_fake = self.model_g(depth_, cam_K_, cam_W_,
+                color_img_fake, label_img_fake = self.model_g(depth_, cam_K_, cam_W_,
                                         geom_repr, condition_)
-            save_image(img_fake.cpu(),
-                       os.path.join(self.vis_dir, 'fake_%i.png' % j))
+            save_image(color_img_fake.cpu(),
+                       os.path.join(self.vis_dir, 'color_fake_%i.png' % j))
 
+            save_image(label_img_fake.cpu(),
+                       os.path.join(self.vis_dir, 'label_fake_%i.png' % j))
             # save condition images
             if len(condition.size()) != 1:
                 save_image(condition[j].cpu(),

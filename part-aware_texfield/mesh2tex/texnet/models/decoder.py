@@ -126,7 +126,8 @@ class DecoderEachLayerCLarger(nn.Module):
         self.fc_cz_5 = nn.Linear(c_dim + z_dim, hidden_size)
         self.fc_cz_6 = nn.Linear(c_dim + z_dim, hidden_size)
 
-        self.conv_out = nn.Conv1d(hidden_size, 3, 1)
+        #changed : self.conv_out = nn.Conv1d(hidden_size, 3, 1)
+        self.conv_out = nn.Conv1d(hidden_size, 6, 1)
 
         if self.eq_lr:
             self.conv_p = EqualizedLR(self.conv_p)
