@@ -322,9 +322,9 @@ class Trainer(BaseTrainer):
         color_loss_val = self.compute_loss(color_img_fake, color_img_real)
         label_loss_val = self.compute_loss(label_img_fake, label_img_real)
 
-        ssim, l1 = SSIM.calculate_ssim_l1_given_tensor(color_img_fake, img_real)
+        ssim, l1 = SSIM.calculate_ssim_l1_given_tensor(color_img_fake, color_img_real)
         featl1 = feature_l1.calculate_feature_l1_given_tensors(
-            color_img_fake, img_real, img_real.size(0), True, 2048)
+            color_img_fake, color_img_real, color_img_real.size(0), True, 2048)
 
         loss_val_dict = {'loss_val': color_loss_val.item(), 'label_loss_val' :label_loss_val.item(), 
                         'SSIM': ssim, 'featl1': featl1}
