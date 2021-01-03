@@ -1,10 +1,10 @@
 method: texnet
 data:
-  path_shapes: data/shapenet/synthetic_cars_nospecular/
+  path_shapes: data/shapenet/shapenet_textfield_car/
   dataset_imgs_type: image_folder
   img_size: 128
 training:
-  out_dir: 'out/singleview/car'
+  out_dir: 'out/singleview/car_w_partlabel'
   batch_size: 18
   model_selection_metric: loss_val
   model_selection_mode: minimize
@@ -39,7 +39,7 @@ generation:
   batch_size: 1
 test:
   model_file: model_best.pt
-  vis_dir: 'out/singleview/car/eval_fix/'
+  vis_dir: 'out/singleview/car_w_partlabel/eval_fix/'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
