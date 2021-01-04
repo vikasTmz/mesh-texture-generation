@@ -125,7 +125,8 @@ class Generator3D(object):
 
         # Extract depth, gt, camera info, shape pc and condition
         depth = batch['2d.depth']
-        img_real = batch['2d.img']
+        color_img_real = batch['2d.img']
+        label_img_real = batch['2d.label']
         cam_K = batch['2d.camera_mat']
         cam_W = batch['2d.world_mat']
         mesh_repr = geometry.get_representation(batch, self.device)
@@ -168,7 +169,8 @@ class Generator3D(object):
                 }
 
                 depth_ = depth[j][lower:upper].to(self.device)
-                img_real_ = img_real[j][lower:upper]
+                color_img_real_ = color_img_real[j][lower:upper]
+                label_img_real_ = label_img_real[j][lower:upper]
                 if len(condition.size()) == 1:
                     condition_ = condition[j:j+1].expand(
                                 viewbatchsize)
@@ -182,7 +184,7 @@ class Generator3D(object):
                 # Generate images and save
                 self.model.eval()
                 with torch.no_grad():
-                    img_fake = self.model(depth_, cam_K_, cam_W_,
+                    color_img_fake, lable_img_fake = self.model(depth_, cam_K_, cam_W_,
                                           geom_repr, condition_)
                 if len(condition.size()) != 1:
                     save_image(
@@ -192,16 +194,28 @@ class Generator3D(object):
 
                 for v in range(viewbatchsize):
                     save_image(
-                        img_real_[v],
+                        color_img_real_[v],
                         os.path.join(
                             out_dir_real,
-                            '%s%03d.png' % (model_names[j],
+                            '%s%03d_color.png' % (model_names[j],
                                             vidx * viewbatchsize + v)))
                     save_image(
-                        img_fake[v].cpu(),
+                        label_img_real_[v],
+                        os.path.join(
+                            out_dir_real,
+                            '%s%03d_label.png' % (model_names[j],
+                                            vidx * viewbatchsize + v)))
+                    save_image(
+                        color_img_fake[v].cpu(),
                         os.path.join(
                             out_dir_fake,
-                            '%s%03d.png' % (model_names[j],
+                            '%s%03d_color.png' % (model_names[j],
+                                            vidx * viewbatchsize + v)))
+                    save_image(
+                        lable_img_fake[v].cpu(),
+                        os.path.join(
+                            out_dir_fake,
+                            '%s%03d_label.png' % (model_names[j],
                                             vidx * viewbatchsize + v)))
 
     def generate_images_4eval_vae(self, batch, out_dir, model_names):
