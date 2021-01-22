@@ -102,7 +102,7 @@ class ResnetBlockPointwise(nn.Module):
         # Submodules
         self.conv_0 = nn.Conv1d(f_in, f_hidden, 1)
         self.conv_1 = nn.Conv1d(f_hidden, f_out, 1, bias=is_bias)
-        self.L = nn.Linear(256, 128)
+        self.L = nn.Linear(1024, 128)
 
         if self.eq_lr:
             self.conv_0 = EqualizedLR(self.conv_0)
