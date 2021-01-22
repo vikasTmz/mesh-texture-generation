@@ -117,9 +117,11 @@ class ResnetBlockPointwise(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_1.weight)
 
-    def forward(self, x):
+    def forward(self, x, cz):
+        L = nn.Linear(256, 128)(cz)
+        L_unqueeze = L.unsqueeze(2)
         net = self.conv_0(self.actvn(x))
-        print(" resnet net SIZE = ", net.size())
+        net = net + L_unqueeze
         dx = self.conv_1(self.actvn(net))
         x_s = self.shortcut(x)
         return x_s + self.factor * dx
