@@ -102,6 +102,7 @@ class ResnetBlockPointwise(nn.Module):
         # Submodules
         self.conv_0 = nn.Conv1d(f_in, f_hidden, 1)
         self.conv_1 = nn.Conv1d(f_hidden, f_out, 1, bias=is_bias)
+        self.L = nn.Linear(256, 128)
 
         if self.eq_lr:
             self.conv_0 = EqualizedLR(self.conv_0)
@@ -118,8 +119,8 @@ class ResnetBlockPointwise(nn.Module):
         nn.init.zeros_(self.conv_1.weight)
 
     def forward(self, x, cz):
-        L = nn.Linear(256, 128)(cz)
-        L_unqueeze = L.unsqueeze(2)
+        
+        L_unqueeze = self.L(cz).unsqueeze(2)
         net = self.conv_0(self.actvn(x))
         net = net + L_unqueeze
         dx = self.conv_1(self.actvn(net))
