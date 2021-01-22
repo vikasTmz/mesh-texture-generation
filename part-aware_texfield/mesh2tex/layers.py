@@ -119,6 +119,7 @@ class ResnetBlockPointwise(nn.Module):
 
     def forward(self, x):
         net = self.conv_0(self.actvn(x))
+        print(" resnet net SIZE = ", net.size())
         dx = self.conv_1(self.actvn(net))
         x_s = self.shortcut(x)
         return x_s + self.factor * dx

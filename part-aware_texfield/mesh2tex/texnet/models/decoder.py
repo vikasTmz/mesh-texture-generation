@@ -148,8 +148,15 @@ class DecoderEachLayerCLarger(nn.Module):
 
         cz = torch.cat([c, z], dim=1)
 
-        net = self.conv_p(p)
-        net = net + self.fc_cz_0(cz).unsqueeze(2)
+        net = self.conv_p(p) # F1 - 128
+        print(" net_0 SIZE =  ",net.size())
+        L0 = self.fc_cz_0(cz)
+        print("L0 SIZE = ", L0.size())
+        L0_unsqueeze = L0.unsqueeze(2)
+        print("L0_unsqueeze SIZE = ", L0_unsqueeze.size())
+        # net = net + self.fc_cz_0(cz).unsqueeze(2)
+        net = net + L0_unsqueeze
+
         net = self.block0(net)
         net = net + self.fc_cz_1(cz).unsqueeze(2)
         net = self.block1(net)
