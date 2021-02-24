@@ -1,7 +1,7 @@
 method: texnet
 inherit_from: configs/singleview/texfields/car.yaml
 data:
-  path_shapes: ../../texfield_data/demo
+  path_shapes: ../../texfield_data/shapenet/shapenet_textfield_car
   dataset_imgs_type: image_folder
   img_size: 256
 model:
