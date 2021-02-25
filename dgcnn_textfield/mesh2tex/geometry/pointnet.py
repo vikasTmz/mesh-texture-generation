@@ -323,6 +323,7 @@ class DGCNN(nn.Module):
         x = get_graph_feature(x3, k=self.k)
         x = self.conv4(x)
         x4 = x.max(dim=-1, keepdim=False)[0]
+        # call get_grpah features to get local features for each point
 
         x = torch.cat((x1, x2, x3, x4), dim=1)
 

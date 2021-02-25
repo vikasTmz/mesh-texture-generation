@@ -143,10 +143,10 @@ class DecoderEachLayerCLarger(nn.Module):
         nn.init.zeros_(self.conv_out.weight)
 
     def forward(self, p, geom_descr, z, **kwargs):
-        c = geom_descr['global']
+        c = geom_descr['global'] # get local features as well
         batch_size, D, T = p.size()
 
-        cz = torch.cat([c, z], dim=1)
+        cz = torch.cat([c, z], dim=1) # concat local features
         net = self.conv_p(p)
         net = net + self.fc_cz_0(cz).unsqueeze(2)
         net = self.block0(net)

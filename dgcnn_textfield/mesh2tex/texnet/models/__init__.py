@@ -66,6 +66,8 @@ class TextureNetwork(nn.Module):
 
         loc3d, mask = self.depth_map_to_3d(depth, cam_K, cam_W)
         geom_descr = self.encode_geometry(geometry)
+        # Figure out how to get local features from geom_descr
+        # i.e how to get loc3d points from geometry points to get their index in geom_descr
 
         if self.encoder is not None:
             z = self.encode(condition)
