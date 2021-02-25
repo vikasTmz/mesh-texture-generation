@@ -277,7 +277,7 @@ class DGCNN(nn.Module):
         self.bn4 = nn.BatchNorm2d(256)
         self.bn5 = nn.BatchNorm1d(emb_dims)
 
-        self.conv1 = nn.Sequential(nn.Conv2d(6, 64, kernel_size=1, bias=False),
+        self.conv1 = nn.Sequential(nn.Conv2d(12, 64, kernel_size=1, bias=False),
                                    self.bn1,
                                    nn.LeakyReLU(negative_slope=0.2))
         self.conv2 = nn.Sequential(nn.Conv2d(64*2, 64, kernel_size=1, bias=False),
@@ -293,12 +293,12 @@ class DGCNN(nn.Module):
                                    self.bn5,
                                    nn.LeakyReLU(negative_slope=0.2))
         self.linear1 = nn.Linear(emb_dims*2, 512, bias=False)
-        self.bn6 = nn.BatchNorm1d(512)
-        self.dp1 = nn.Dropout(p=dropout)
-        self.linear2 = nn.Linear(512, 256)
-        self.bn7 = nn.BatchNorm1d(256)
-        self.dp2 = nn.Dropout(p=dropout)
-        self.linear3 = nn.Linear(256, output_channels)
+        # self.bn6 = nn.BatchNorm1d(512)
+        # self.dp1 = nn.Dropout(p=dropout)
+        # self.linear2 = nn.Linear(512, 256)
+        # self.bn7 = nn.BatchNorm1d(256)
+        # self.dp2 = nn.Dropout(p=dropout)
+        # self.linear3 = nn.Linear(256, output_channels)
 
     def forward(self, geometry):
         p = geometry['points']
@@ -330,10 +330,21 @@ class DGCNN(nn.Module):
         x1 = F.adaptive_max_pool1d(x, 1).view(batch_size, -1)
         x2 = F.adaptive_avg_pool1d(x, 1).view(batch_size, -1)
         x = torch.cat((x1, x2), 1)
+        x = self.linear1(x)
+        # if x.size(0) > 1:        
+        #     x = self.bn6(x)
+        # x = F.leaky_relu(x, negative_slope=0.2)
+        # x = self.dp1(x)
+        # x = self.linear2(x)
+        # if x.size(0) > 1: 
+        #     x = self.bn7(x)
+        # x = F.leaky_relu(x, negative_slope=0.2)
+        # x = self.dp2(x)
+        # x = self.linear3(x)
 
-        x = F.leaky_relu(self.bn6(self.linear1(x)), negative_slope=0.2)
-        x = self.dp1(x)
-        x = F.leaky_relu(self.bn7(self.linear2(x)), negative_slope=0.2)
-        x = self.dp2(x)
-        x = self.linear3(x)
-        return x
+        geom_descr = {
+            'global': x,
+        }
+
+        return geom_descr
+
