@@ -262,8 +262,13 @@ def avgpool(x, dim=-1, keepdim=False):
     return out
 
 class DGCNN(nn.Module):
-    def __init__(self, dropout=0.5, k=20, output_channels=40, emb_dims=1024):
+    def __init__(self, c_dim=128, dim=6, hidden_dim=128):
         super(DGCNN, self).__init__()
+        
+        dropout = 0.5
+        k = 20
+        output_channels = 40
+        emb_dims = 1024
         self.k = k
         
         self.bn1 = nn.BatchNorm2d(64)
