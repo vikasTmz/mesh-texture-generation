@@ -5,7 +5,8 @@ from mesh2tex.geometry import (
 
 encoder_dict = {
     'simple': pointnet.SimplePointnet,
-    'resnet': pointnet.ResnetPointnetConv,
+    'resnet': pointnet.DGCNN,
+    'oldresnet' : pointnet.ResnetPointnetConv,
 }
 
 
