@@ -323,11 +323,15 @@ class DGCNN(nn.Module):
         x = get_graph_feature(x3, k=self.k)
         x = self.conv4(x)
         x4 = x.max(dim=-1, keepdim=False)[0]
+        print("x4 size : ", x4.size())
         # call get_grpah features to get local features for each point
 
         x = torch.cat((x1, x2, x3, x4), dim=1)
+        print("x size after cat: ", x.size())
 
         x = self.conv5(x)
+        print("x size after conv5: ", x.size())
+
         x1 = F.adaptive_max_pool1d(x, 1).view(batch_size, -1)
         x2 = F.adaptive_avg_pool1d(x, 1).view(batch_size, -1)
         x = torch.cat((x1, x2), 1)

@@ -65,17 +65,25 @@ class TextureNetwork(nn.Module):
         assert(cam_W.size() == (batch_size, 3, 4))
 
         loc3d, mask = self.depth_map_to_3d(depth, cam_K, cam_W)
+        loc3d = loc3d.view(batch_size, 3, N * M)
+
         geom_descr = self.encode_geometry(geometry)
+
         # Figure out how to get local features from geom_descr
         # i.e how to get loc3d points from geometry points to get their index in geom_descr
+        # r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
+        # r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)
+        # mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
+        # dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
+        # values, indices = dist.min(dim=1)
+        # print(loc3d[:,:,1000], geometry['points'][:,:,indices[:,1000].item()])
 
         if self.encoder is not None:
             z = self.encode(condition)
             z = z.cuda()
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
-
-        loc3d = loc3d.view(batch_size, 3, N * M)
+        
         x = self.decode(loc3d, geom_descr, z)
         x = x.view(batch_size, 3, N, M)
 
