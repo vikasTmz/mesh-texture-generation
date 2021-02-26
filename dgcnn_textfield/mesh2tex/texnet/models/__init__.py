@@ -69,14 +69,23 @@ class TextureNetwork(nn.Module):
 
         geom_descr = self.encode_geometry(geometry)
 
+        # loc3d_geometry = {"points": loc3d, "normals": loc3d}
+        loc3d_geom_descr = None
+        # loc3d_geom_descr = self.encode_geometry(loc3d_geometry)
+
         # Figure out how to get local features from geom_descr
         # i.e how to get loc3d points from geometry points to get their index in geom_descr
-        # r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
-        # r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)
-        # mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
-        # dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
-        # values, indices = dist.min(dim=1)
-        # print(loc3d[:,:,1000], geometry['points'][:,:,indices[:,1000].item()])
+        # torch.argsort(a, dim=1)
+
+        r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
+        r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)
+        mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
+        dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
+        # print("dist size: ", dist.size()) # dist size:  torch.Size([1, 2048, 16384])
+        indices = torch.argsort(dist, dim=1)
+        shortest = indices[0,0,:]
+        geom_descr['local'] = geom_descr['local'][:,:,shortest]
+
 
         if self.encoder is not None:
             z = self.encode(condition)
@@ -84,7 +93,7 @@ class TextureNetwork(nn.Module):
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
         
-        x = self.decode(loc3d, geom_descr, z)
+        x = self.decode(loc3d, geom_descr, z, loc3d_geom_descr)
         x = x.view(batch_size, 3, N, M)
 
         if self.white_bg is False:
@@ -156,7 +165,7 @@ class TextureNetwork(nn.Module):
         geom_descr = self.geometry_encoder(geometry)
         return geom_descr
 
-    def decode(self, loc3d, c, z):
+    def decode(self, loc3d, c, z, loc3d_geom_descr=None):
         """Decode image from 3D locations, conditional encoding and latent
         encoding.
 
@@ -171,7 +180,7 @@ class TextureNetwork(nn.Module):
             rgb (torch.FloatTensor): tensor of size B x 3 x N representing
                 color at given 3d locations
         """
-        rgb = self.decoder(loc3d, c, z)
+        rgb = self.decoder(loc3d, c, z, loc3d_geom_descr)
         return rgb
 
     def depth_map_to_3d(self, depth, cam_K, cam_W):

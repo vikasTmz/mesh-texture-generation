@@ -142,25 +142,28 @@ class DecoderEachLayerCLarger(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_out.weight)
 
-    def forward(self, p, geom_descr, z, **kwargs):
+    def forward(self, p, geom_descr, z, loc3d_geom_descr=None):
         c = geom_descr['global'] # get local features as well
+        local_c = geom_descr['local']
         batch_size, D, T = p.size()
-
+        # print("loc3d_geom_descr: ", loc3d_geom_descr['local'].size())
         cz = torch.cat([c, z], dim=1) # concat local features
         net = self.conv_p(p)
-        net = net + self.fc_cz_0(cz).unsqueeze(2)
+        l_0 = self.fc_cz_0(cz).unsqueeze(2)
+        # print("l_0: ", l_0.size(), net.size())
+        net = net + l_0 + local_c
         net = self.block0(net)
-        net = net + self.fc_cz_1(cz).unsqueeze(2)
+        net = net + self.fc_cz_1(cz).unsqueeze(2) + local_c
         net = self.block1(net)
-        net = net + self.fc_cz_2(cz).unsqueeze(2)
+        net = net + self.fc_cz_2(cz).unsqueeze(2) + local_c
         net = self.block2(net)
-        net = net + self.fc_cz_3(cz).unsqueeze(2)
+        net = net + self.fc_cz_3(cz).unsqueeze(2) + local_c
         net = self.block3(net)
-        net = net + self.fc_cz_4(cz).unsqueeze(2)
+        net = net + self.fc_cz_4(cz).unsqueeze(2) + local_c
         net = self.block4(net)
-        net = net + self.fc_cz_5(cz).unsqueeze(2)
+        net = net + self.fc_cz_5(cz).unsqueeze(2) + local_c
         net = self.block5(net)
-        net = net + self.fc_cz_6(cz).unsqueeze(2)
+        net = net + self.fc_cz_6(cz).unsqueeze(2) + local_c
         net = self.block6(net)
 
         out = self.conv_out(self.actvn(net))

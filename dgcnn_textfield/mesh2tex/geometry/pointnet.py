@@ -435,6 +435,7 @@ class DGCNNResnetConv(nn.Module):
 
         geom_descr = {
             'global': x,
+            'local': x3,
         }
 
         return geom_descr
