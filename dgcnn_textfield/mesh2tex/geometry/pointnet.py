@@ -353,3 +353,86 @@ class DGCNN(nn.Module):
 
         return geom_descr
 
+class DGCNNResnetConv(nn.Module):
+    def __init__(self, c_dim=128, dim=6, hidden_dim=128):
+        super(DGCNN, self).__init__()
+        
+        dropout = 0.5
+        k = 20
+        output_channels = 40
+        emb_dims = 1024
+        self.k = k
+        
+        self.bn1 = nn.BatchNorm2d(64)
+        self.bn2 = nn.BatchNorm2d(64)
+        self.bn3 = nn.BatchNorm2d(128)
+        self.bn4 = nn.BatchNorm2d(256)
+        self.bn5 = nn.BatchNorm1d(emb_dims)
+
+        # self.conv1 = nn.Sequential(nn.Conv2d(12, 64, kernel_size=1, bias=False),
+        #                            self.bn1,
+        #                            nn.LeakyReLU(negative_slope=0.2))
+        self.block_1 = ResnetBlockConv1D(12, 64)
+        self.block_2 = ResnetBlockConv1D(64*2, 64)
+        self.block_3 = ResnetBlockConv1D(64*2, 128)
+        self.block_4 = ResnetBlockConv1D(128*2, 256)
+        self.block_5 = ResnetBlockConv1D(512, emb_dims)
+
+        self.linear1 = nn.Linear(emb_dims*2, 512, bias=False)
+        # self.bn6 = nn.BatchNorm1d(512)
+        # self.dp1 = nn.Dropout(p=dropout)
+        # self.linear2 = nn.Linear(512, 256)
+        # self.bn7 = nn.BatchNorm1d(256)
+        # self.dp2 = nn.Dropout(p=dropout)
+        # self.linear3 = nn.Linear(256, output_channels)
+
+    def forward(self, geometry):
+        p = geometry['points']
+        n = geometry['normals']
+        batch_size, T, D = p.size()
+
+        x = torch.cat([p, n], dim=1)
+
+        # batch_size = x.size(0)
+        x = get_graph_feature(x, k=self.k)
+        x = self.block_1(x)
+        x1 = x.max(dim=-1, keepdim=False)[0]
+
+        x = get_graph_feature(x1, k=self.k)
+        x = self.block_2(x)
+        x2 = x.max(dim=-1, keepdim=False)[0]
+
+        x = get_graph_feature(x2, k=self.k)
+        x = self.block_3(x)
+        x3 = x.max(dim=-1, keepdim=False)[0]
+
+        x = get_graph_feature(x3, k=self.k)
+        x = self.block_4(x)
+        x4 = x.max(dim=-1, keepdim=False)[0]
+        # call get_grpah features to get local features for each point
+
+        x = torch.cat((x1, x2, x3, x4), dim=1)
+
+        x = self.block_5(x)
+
+        x1 = F.adaptive_max_pool1d(x, 1).view(batch_size, -1)
+        x2 = F.adaptive_avg_pool1d(x, 1).view(batch_size, -1)
+        x = torch.cat((x1, x2), 1)
+        x = self.linear1(x)
+        # if x.size(0) > 1:        
+        #     x = self.bn6(x)
+        # x = F.leaky_relu(x, negative_slope=0.2)
+        # x = self.dp1(x)
+        # x = self.linear2(x)
+        # if x.size(0) > 1: 
+        #     x = self.bn7(x)
+        # x = F.leaky_relu(x, negative_slope=0.2)
+        # x = self.dp2(x)
+        # x = self.linear3(x)
+
+        geom_descr = {
+            'global': x,
+        }
+
+        return geom_descr
+

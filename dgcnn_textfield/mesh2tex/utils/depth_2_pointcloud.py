@@ -11,6 +11,7 @@ import cv2
 import os
 import random
 import string
+from scipy.spatial import distance
 
 import torch
 
@@ -177,6 +178,12 @@ def old_depth23d():
 
     # depth_to_point(depth,cam_K, cam_W, save_dir)
 
+def closest_node_updated(pt, pts, limit1, limit2):
+    dist = distance.cdist(pt[limit1:limit2], pts[limit1:limit2])
+    indices = np.argsort(dist, axis=0)
+    print(indices.shape)
+    return indices[:,0]
+
 # shapenet_id = "6d89098a33908cbd77b59844decf6d46"
 # shapenet_id = "6ee903e016ebbd66921cb81cb1632a5e"
 shapenet_id = "6c131132a2ca93a5c0aaa39394daa38"
@@ -187,12 +194,12 @@ g = open(shapenet_id + '-depth_gt_pointcloud.obj','w')
 sampled_pointcloud = np.load(PATH + '/pointcloud.npz')
 sampled_pointcloud = np.asarray(sampled_pointcloud["points"])
 
-for i in range(0, sampled_pointcloud.shape[0]):
-    x,y,z = sampled_pointcloud[i]
-    g.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
-      ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + ' \n')
+# for i in range(0, sampled_pointcloud.shape[0]):
+#     x,y,z = sampled_pointcloud[i]
+#     g.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
+#       ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + ' \n')
 
-g.close()
+# g.close()
 
 f = open(shapenet_id + '-depth_3d.obj','w')
 
@@ -211,13 +218,33 @@ for j in range(0,1):
     loc3d, mask = depth_map_to_3d_torch(depth, cam_K, cam_W)
     loc3d_numpy = loc3d.cpu().detach().numpy()
 
+    loc3d_numpy = loc3d_numpy.transpose(1,0)
+    limit1 = 10000
+    limit2 = 20000
+    closests =   closest_node_updated(loc3d_numpy, loc3d_numpy, limit1, limit2)
+    # print(loc3d_numpy[90], closests[90], sampled_pointcloud[closests[90]])
+
     rgb[(rgb[:,:,0] > 240) & (rgb[:,:,1] > 240) & (rgb[:,:,2] > 240)] = np.array([255,255,255])
-    cv2.imwrite('threshold_rgb' + str(j) + '.png', rgb)
-    for i in range(0, loc3d.shape[-1]):
+    num_points = 1
+
+    for i in range(limit1, limit2):
         # if rgb[i%size,i//size] > np.array([250,250,250]):
         if not np.array_equal(rgb[i%size,i//size], np.array([255,255,255])):
-            f.write('v ' + str(loc3d_numpy[0,i]) + ' ' + str(loc3d_numpy[1,i]) + ' ' + str(loc3d_numpy[2,i]) + \
-             ' ' + str(rgb[i%size,i//size,2]) + ' ' + str(rgb[i%size,i//size,1]) + ' ' + str(rgb[i%size,i//size,0]) + '\n')
+            # f.write('v ' + str(loc3d_numpy[i,0]) + ' ' + str(loc3d_numpy[i,1]) + ' ' + str(loc3d_numpy[i,2]) + \
+            #  ' ' + str(rgb[i%size,i//size,2]) + ' ' + str(rgb[i%size,i//size,1]) + ' ' + str(rgb[i%size,i//size,0]) + '\n')
 
+            f.write('v ' + str(loc3d_numpy[i,0]) + ' ' + str(loc3d_numpy[i,1]) + ' ' + str(loc3d_numpy[i,2]) + \
+             ' ' + str(loc3d_numpy[i,0]) + ' ' + str(loc3d_numpy[i,1]) + ' ' + str(loc3d_numpy[i,2]) + '\n')
+
+            print(closests[i - limit1])
+            x,y,z = loc3d_numpy[closests[i - limit1]]
+            g.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
+              ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + ' \n')
+            
+            num_points += 1
+
+            if num_points == 30:
+                break
 
 f.close()
+g.close()
