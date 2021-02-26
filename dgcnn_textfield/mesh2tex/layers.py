@@ -55,8 +55,8 @@ class ResnetBlockConv1D(nn.Module):
         self.size_h = size_h
         self.size_out = size_out
         # Submodules
-        self.fc_0 = nn.Conv1d(size_in, size_h, 1)
-        self.fc_1 = nn.Conv1d(size_h, size_out, 1)
+        self.fc_0 = nn.Conv1d(size_in, size_h, 1, bias=False)
+        self.fc_1 = nn.Conv1d(size_h, size_out, 1, bias=False)
         self.actvn = nn.ReLU()
 
         if size_in == size_out:
@@ -126,7 +126,7 @@ class ResnetBlockPointwise(nn.Module):
 
 class ResnetBlockConv2d(nn.Module):
     def __init__(self, f_in, f_out=None, f_hidden=None,
-                 is_bias=True, actvn=F.relu, factor=1.,
+                 kernel_size=1, is_bias=False, actvn=F.relu, factor=1.,
                  eq_lr=False, pixel_norm=False):
         super().__init__()
         # Filter dimensions
@@ -147,10 +147,10 @@ class ResnetBlockConv2d(nn.Module):
         self.actvn = actvn
 
         # Submodules
-        self.conv_0 = nn.Conv2d(self.f_in, self.f_hidden, 3,
-                                stride=1, padding=1)
-        self.conv_1 = nn.Conv2d(self.f_hidden, self.f_out, 3,
-                                stride=1, padding=1, bias=is_bias)
+        self.conv_0 = nn.Conv2d(self.f_in, self.f_hidden, kernel_size=kernel_size,
+                                bias=is_bias)
+        self.conv_1 = nn.Conv2d(self.f_hidden, self.f_out, kernel_size=kernel_size,
+                                 bias=is_bias)
 
         if self.eq_lr:
             self.conv_0 = EqualizedLR(self.conv_0)
@@ -176,7 +176,6 @@ class ResnetBlockConv2d(nn.Module):
         if self.use_pixel_norm:
             dx = pixel_norm(dx)
         dx = self.conv_1(self.actvn(dx))
-
         out = x_s + self.factor * dx
 
         return out

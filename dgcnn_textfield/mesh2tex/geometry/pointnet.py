@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from mesh2tex.layers import EqualizedLR
-from mesh2tex.layers import ResnetBlockFC, ResnetBlockConv1D
+from mesh2tex.layers import ResnetBlockFC, ResnetBlockConv1D, ResnetBlockConv2d
 
 def knn(x, k):
     inner = -2*torch.matmul(x.transpose(2, 1), x)
@@ -355,7 +355,7 @@ class DGCNN(nn.Module):
 
 class DGCNNResnetConv(nn.Module):
     def __init__(self, c_dim=128, dim=6, hidden_dim=128):
-        super(DGCNN, self).__init__()
+        super(DGCNNResnetConv, self).__init__()
         
         dropout = 0.5
         k = 20
@@ -372,10 +372,14 @@ class DGCNNResnetConv(nn.Module):
         # self.conv1 = nn.Sequential(nn.Conv2d(12, 64, kernel_size=1, bias=False),
         #                            self.bn1,
         #                            nn.LeakyReLU(negative_slope=0.2))
-        self.block_1 = ResnetBlockConv1D(12, 64)
-        self.block_2 = ResnetBlockConv1D(64*2, 64)
-        self.block_3 = ResnetBlockConv1D(64*2, 128)
-        self.block_4 = ResnetBlockConv1D(128*2, 256)
+        self.block_1 = ResnetBlockConv2d(12, 64, 
+            kernel_size=1, is_bias=False, actvn=lambda x: F.leaky_relu(x, 0.2))
+        self.block_2 = ResnetBlockConv2d(64*2, 64, 
+            kernel_size=1, is_bias=False, actvn=lambda x: F.leaky_relu(x, 0.2))
+        self.block_3 = ResnetBlockConv2d(64*2, 128, 
+            kernel_size=1, is_bias=False, actvn=lambda x: F.leaky_relu(x, 0.2))
+        self.block_4 = ResnetBlockConv2d(128*2, 256, 
+            kernel_size=1, is_bias=False, actvn=lambda x: F.leaky_relu(x, 0.2))
         self.block_5 = ResnetBlockConv1D(512, emb_dims)
 
         self.linear1 = nn.Linear(emb_dims*2, 512, bias=False)
@@ -392,7 +396,6 @@ class DGCNNResnetConv(nn.Module):
         batch_size, T, D = p.size()
 
         x = torch.cat([p, n], dim=1)
-
         # batch_size = x.size(0)
         x = get_graph_feature(x, k=self.k)
         x = self.block_1(x)
