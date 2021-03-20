@@ -101,7 +101,7 @@ class BaseTrainer(object):
                         and (it % self.visualize_every) == 0):
                     print('Visualizing')
                     try:
-                        self.visualize(data_vis)
+                        self.visualize(data_vis, epoch_it)
                     except NotImplementedError:
                         LOGGER.warn('Visualizing method not implemented.')
 

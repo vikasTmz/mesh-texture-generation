@@ -322,7 +322,7 @@ class Trainer(BaseTrainer):
                          'featl1': featl1}
         return loss_val_dict
 
-    def visualize(self, batch):
+    def visualize(self, batch, epIt = -1):
         '''
         Visualization step
         '''
@@ -366,25 +366,32 @@ class Trainer(BaseTrainer):
             cam_K_ = cam_K[j]
             cam_W_ = cam_W[j]
 
+            #~~~\\\\\\\\\\
+            saveidfake = str(j+1) + "." + str(epIt).rjust(6, '0')
+            saveidcond = str(j+1) + "." + str(epIt).rjust(6, '0')
+            #~~~//////////
+
             # save real images
             save_image(img_real_,
                        os.path.join(self.vis_dir, 'real_%i.png' % j))
 
+            #~~~ saving with saveidcond, saveidfake
             # predict fake images and save
             self.model_g.eval()
             with torch.no_grad():
                 img_fake = self.model_g(depth_, cam_K_, cam_W_,
                                         geom_repr, condition_)
             save_image(img_fake.cpu(),
-                       os.path.join(self.vis_dir, 'fake_%i.png' % j))
+                       os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
 
             # save condition images
             if len(condition.size()) != 1:
                 save_image(condition[j].cpu(),
-                           os.path.join(self.vis_dir, 'condition_%i.png' % j))
+                           os.path.join(self.vis_dir, 'condition_%s.png' % saveidcond))
             else:
-                np.savetxt(os.path.join(self.vis_dir, 'condition_%i.txt' % j), 
+                np.savetxt(os.path.join(self.vis_dir, 'condition_%s.txt' % saveidcond), 
                            condition_.cpu())
+            #---#///
 
     def update_moving_average(self):
         '''

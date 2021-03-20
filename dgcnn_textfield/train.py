@@ -1,5 +1,8 @@
 """Base file for starting training
 """
+#~~~\\\\\\\\\\\\
+nEps = 30000
+#~~~////////////
 
 import torch
 import argparse
@@ -40,4 +43,4 @@ else:
 trainer = config.get_trainer(models, optimizers, cfg, device=device)
 
 trainer.train(train_loader, val_loader, vis_loader,
-              exit_after=exit_after, n_epochs=None)
+              exit_after=exit_after, n_epochs=nEps)
