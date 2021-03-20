@@ -205,8 +205,9 @@ def get_dataloader(mode, cfg):
     with_shuffle = cfg['data']['with_shuffle']
 
     ds_shapes = get_dataset(mode, cfg)
+    #multithreading is generating errors, so set num_workers from 12 to 0:
     data_loader = torch.utils.data.DataLoader(
-        ds_shapes, batch_size=batch_size, num_workers=12, shuffle=with_shuffle)
+        ds_shapes, batch_size=batch_size, num_workers=0, shuffle=with_shuffle)
         #gcollate_fn=data.collate_remove_none)
 
     return data_loader
