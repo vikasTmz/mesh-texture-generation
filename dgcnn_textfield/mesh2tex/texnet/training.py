@@ -322,7 +322,7 @@ class Trainer(BaseTrainer):
                          'featl1': featl1}
         return loss_val_dict
 
-    def visualize(self, batch):
+    def visualize(self, batch, epIt = -1):
         '''
         Visualization step
         '''
