@@ -11,7 +11,8 @@ import random
 import string
 import json
 
-shapenet_id = "6d89098a33908cbd77b59844decf6d46"
+# shapenet_id = "6d89098a33908cbd77b59844decf6d46"
+shapenet_id ="6ee903e016ebbd66921cb81cb1632a5e"
 # shapenet_id = "5fc83a88645b1869514e3d96995c555d"
 PATH = "/mnt/c/Users/vikas/Documents/Brown_MSCS/Research/ShapeTextureRepresntations/ShapeNet/shapenet_XNOCS/train/02958343/" + shapenet_id
 #6ee903e016ebbd66921cb81cb1632a5e"
@@ -39,9 +40,11 @@ for views in range(0,5):
 	    			f.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
 	         			' ' + str(b) + ' ' + str(g) + ' ' + str(r) + '\n')
 
-	    f.write('v 0 0 0 0 0 0 \n')
-	    f.write('v 1 1 1 1 1 1 \n')
-	    f.write('v 0 1 1 0 1 1 \n')
-	    f.write('v 1 0 1 1 0 1 \n')
+f.write('v 0 0 0 1 1 1 \n')
+f.write('v 1 1 1 1 1 1 \n')
+f.write('v 0 0 1 1 1 1 \n')
+f.write('v 0 1 1 1 1 1 \n')
+f.write('v 1 0 1 1 1 1 \n')
+f.write('v 1 1 0 1 1 1 \n')
 
 f.close()

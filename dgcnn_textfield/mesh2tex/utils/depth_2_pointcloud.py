@@ -19,7 +19,6 @@ def rotate_mat(axis, radian):
     rot_matrix = linalg.expm(np.cross(np.eye(3), axis / linalg.norm(axis) * radian))
     return rot_matrix
 
-
 def euler2rotmat(angle, axis='x'):
     if axis == 'x': axis_vec = [1, 0, 0]
     elif axis == 'y': axis_vec = [0, 1, 0],
@@ -154,33 +153,9 @@ def depth_map_to_3d_torch(depth, cam_K, cam_W):
     loc3d = loc3d.view(3, N * M)
     return loc3d, mask
 
-
-def old_depth23d():
-    # Inv_W = np.linalg.inv(cam_W)
-
-    R = cam_W[0:3,0:3]
-    t = cam_W[0:3,3]
-    r = R_.from_matrix(R)
-
-    # compute transformation matrix (R, t)
-    # x_angle, z_angle, y_angle = r.as_euler('xyz', degrees=True)  # xyz ->xzy
-    # rot_mat_x = euler2rotmat(90-x_angle, axis='x')
-    # rot_mat_z = euler2rotmat(z_angle, axis='z')
-    # rot_mat_y = euler2rotmat(-y_angle, axis='y')
-    # dist = np.sqrt(np.square(t[0]) + np.square(t[1]) + np.square(t[2]))
-    # R = np.dot(rot_mat_x, rot_mat_y)
-    # t = np.array([0,0,dist])
-    # t = t.reshape(3, 1)
-    # cam_W = np.concatenate((R, t), axis=1)
-
-    # save_dir = PATH
-    # if not os.path.exists(save_dir): os.makedirs(save_dir)
-
-    # depth_to_point(depth,cam_K, cam_W, save_dir)
-
 def closest_node_updated(pt, pts, limit1, limit2):
-    dist = distance.cdist(pt[limit1:limit2], pts[limit1:limit2])
-    indices = np.argsort(dist, axis=0)
+    dist = distance.cdist(pt, pts)
+    indices = np.argsort(dist, axis=1)
     print(indices.shape)
     return indices[:,0]
 
@@ -194,12 +169,18 @@ g = open(shapenet_id + '-depth_gt_pointcloud.obj','w')
 sampled_pointcloud = np.load(PATH + '/pointcloud.npz')
 sampled_pointcloud = np.asarray(sampled_pointcloud["points"])
 
-# for i in range(0, sampled_pointcloud.shape[0]):
-#     x,y,z = sampled_pointcloud[i]
-#     g.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
-#       ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + ' \n')
+for i in range(0, sampled_pointcloud.shape[0]):
+    x,y,z = sampled_pointcloud[i]
+    g.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
+      ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + ' \n')
 
-# g.close()
+# g.write('v 0 0 0 1 1 1 \n')
+# g.write('v 1 1 1 1 1 1 \n')
+# g.write('v 0 0 1 1 1 1 \n')
+# g.write('v 0 1 1 1 1 1 \n')
+# g.write('v 1 0 1 1 1 1 \n')
+# g.write('v 1 1 0 1 1 1 \n')
+g.close()
 
 f = open(shapenet_id + '-depth_3d.obj','w')
 
@@ -208,43 +189,27 @@ for j in range(0,1):
     rgb = cv2.imread(PATH + '/image/00' + str(j) + '.png')
     size = rgb.shape[0]
     depth = np.array(depth[:,:,0])
-    
+
     # cam_k and cam_W both obationed from blender
     camera_param = np.load(PATH + '/depth/cameras.npz')
 
     cam_K = camera_param["camera_mat_"+str(j)]
     cam_W = camera_param["world_mat_"+str(j)]
+    print(cam_K, cam_W)
 
     loc3d, mask = depth_map_to_3d_torch(depth, cam_K, cam_W)
     loc3d_numpy = loc3d.cpu().detach().numpy()
 
     loc3d_numpy = loc3d_numpy.transpose(1,0)
-    limit1 = 10000
-    limit2 = 20000
-    closests =   closest_node_updated(loc3d_numpy, loc3d_numpy, limit1, limit2)
-    # print(loc3d_numpy[90], closests[90], sampled_pointcloud[closests[90]])
 
     rgb[(rgb[:,:,0] > 240) & (rgb[:,:,1] > 240) & (rgb[:,:,2] > 240)] = np.array([255,255,255])
     num_points = 1
 
-    for i in range(limit1, limit2):
+    for i in range(loc3d_numpy.shape[0]):
         # if rgb[i%size,i//size] > np.array([250,250,250]):
         if not np.array_equal(rgb[i%size,i//size], np.array([255,255,255])):
-            # f.write('v ' + str(loc3d_numpy[i,0]) + ' ' + str(loc3d_numpy[i,1]) + ' ' + str(loc3d_numpy[i,2]) + \
-            #  ' ' + str(rgb[i%size,i//size,2]) + ' ' + str(rgb[i%size,i//size,1]) + ' ' + str(rgb[i%size,i//size,0]) + '\n')
-
-            f.write('v ' + str(loc3d_numpy[i,0]) + ' ' + str(loc3d_numpy[i,1]) + ' ' + str(loc3d_numpy[i,2]) + \
-             ' ' + str(loc3d_numpy[i,0]) + ' ' + str(loc3d_numpy[i,1]) + ' ' + str(loc3d_numpy[i,2]) + '\n')
-
-            print(closests[i - limit1])
-            x,y,z = loc3d_numpy[closests[i - limit1]]
-            g.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
-              ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + ' \n')
-            
-            num_points += 1
-
-            if num_points == 30:
-                break
+            x,y,z = loc3d_numpy[i]
+            f.write('v ' + str(x) + ' ' + str(y) + ' ' + str(z) + \
+             ' ' + str(x) + ' ' + str(y) + ' ' + str(z) + '\n')
 
 f.close()
-g.close()
