@@ -963,14 +963,14 @@ class DecoderPELOCALGEO(nn.Module):
         osize = p.shape
         pts_flat = p.permute(2,0,1)
         pts_flat = torch.reshape(pts_flat,(-1,3))
-        pts_flat = pts_flat.type(torch.float)
-        print(pts_flat.type, self.bvals.type)
+        # pts_flat = pts_flat.type(torch.float)
+        self.bvals = self.bvals.float()
+
+        pts_flat = torch.matmul(pts_flat, torch.transpose(self.bvals, 0, 1))
         pts_flat = torch.cat((self.avals * \
-                              torch.sin(torch.matmul(pts_flat,
-                              torch.transpose(self.bvals, 0, 1).float())), 
+                              torch.sin(pts_flat.double()), 
                               self.avals * \
-                              torch.cos(torch.matmul(pts_flat,
-                              torch.transpose(self.bvals, 0, 1).float()))), axis=-1)
+                              pts_flat.double()), dim=-1)
         
         pts_flat = torch.reshape(pts_flat,(osize[2],osize[0],3*self.PEL*2))
         pts_flat = pts_flat.permute(1,2,0)        
