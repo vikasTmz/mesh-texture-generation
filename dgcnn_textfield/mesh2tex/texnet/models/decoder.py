@@ -966,7 +966,7 @@ class DecoderPELOCALGEO(nn.Module):
         pts_flat = pts_flat.type(torch.float)
         pts_flat = torch.cat((self.avals * \
                               torch.sin(torch.matmul(pts_flat,
-                              torch.transpose(self.bvals, 0, 1).double())), 
+                              torch.transpose(self.bvals, 0, 1))), 
                               self.avals * \
                               torch.cos(torch.matmul(pts_flat,
                               torch.transpose(self.bvals, 0, 1).double()))), axis=-1)
