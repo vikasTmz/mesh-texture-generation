@@ -341,7 +341,7 @@ class DecoderPE(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_out.weight)
 
-    def forward(self, p, geom_descr, z, **kwargs):
+    def forward(self, p, geom_descr, z):
         c = geom_descr['global']
         batch_size, D, T = p.size()
 

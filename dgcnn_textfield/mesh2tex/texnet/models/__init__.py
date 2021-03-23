@@ -260,7 +260,7 @@ class TextureNetwork(nn.Module):
             rgb (torch.FloatTensor): tensor of size B x 3 x N representing
                 color at given 3d locations
         """
-        rgb = self.decoder(loc3d, c, z, loc3d_geom_descr)
+        rgb = self.decoder(loc3d, c, z)
         return rgb
 
     def depth_map_to_3d(self, depth, cam_K, cam_W):
