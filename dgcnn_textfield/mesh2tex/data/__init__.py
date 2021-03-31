@@ -6,8 +6,8 @@ from mesh2tex.data.core import (
 )
 from mesh2tex.data.fields import (
    ImagesField, PointCloudField,
-   DepthImageField, MeshField,
-   DepthImageVisualizeField, IndexField,
+   DepthImageField, NOCSTextureField, MeshField,
+   DepthImageVisualizeField, NOCSTextureVisualizeField, IndexField,
 )
 
 from mesh2tex.data.transforms import (
@@ -29,6 +29,8 @@ __all__ = [
     ImagesField,
     PointCloudField,
     DepthImageField,
+    NOCSTextureField,
+    NOCSTextureVisualizeField,
     MeshField,
     DepthImageVisualizeField,
     IndexField,

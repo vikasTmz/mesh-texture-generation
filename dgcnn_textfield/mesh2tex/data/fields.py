@@ -6,6 +6,7 @@ import trimesh
 import imageio
 from mesh2tex.data.core import Field
 
+from tk3dv.nocstools import datastructures as ds 
 
 # Make sure loading xlr works
 imageio.plugins.freeimage.download()
@@ -47,13 +48,11 @@ class MeshField(Field):
 class ImagesField(Field):
     def __init__(self, folder_name, transform=None,
                  extension='jpg', random_view=True,
-                 with_camera=False,
                  imageio_kwargs=dict()):
         self.folder_name = folder_name
         self.transform = transform
         self.extension = extension
         self.random_view = random_view
-        self.with_camera = with_camera
         self.imageio_kwargs = dict()
 
     def load(self, model_path, idx):
@@ -87,14 +86,6 @@ class ImagesField(Field):
         data = {
             None: image
         }
-
-        if self.with_camera:
-            camera_file = os.path.join(folder, 'cameras.npz')
-            camera_dict = np.load(camera_file)
-            Rt = camera_dict['world_mat_%d' % idx_img].astype(np.float32)
-            K = camera_dict['camera_mat_%d' % idx_img].astype(np.float32)
-            data['world_mat'] = Rt
-            data['camera_mat'] = K
 
         return data
 
@@ -217,7 +208,6 @@ class DepthImageVisualizeField(Field):
 
         return data
 
-
 # Image field
 class DepthImageField(Field):
     def __init__(self, folder_name_img, folder_name_depth, transform_img=None, transform_depth=None,
@@ -292,3 +282,175 @@ class DepthImageField(Field):
         complete = (self.folder_name_img in files)
         # TODO: check camera
         return complete
+
+# NOCS B field
+# data.DepthImageField(
+                # 'image', 'depth', transform_img, transform_depth, 'png',
+                # 'exr', with_camera=True, random_view=True)
+class NOCSTextureField(Field):
+    """
+        Loads data that will be fed to TextureField: this will replace the need
+        for depth map.
+
+        Data: NOCS Map -> NOCS PC, Normal Map -> NOCS Normals, Texture Map
+    """
+    def __init__(self, folder_name, transform_texture=None,
+                 extension_texture='png', extension_nocs='png', random_view=True,
+                 imageio_kwargs=dict()):
+        self.folder_name = folder_name
+        self.transform_texture = transform_texture
+        self.extension_texture = extension_texture
+        self.extension_nocs = extension_nocs
+        self.random_view = random_view
+        self.imageio_kwargs = dict()
+
+    def load(self, model_path, idx):
+        folder_img = os.path.join(model_path, self.folder_name)
+        files_texture = glob.glob(os.path.join(folder_img, '*_texture.%s' % self.extension_texture))
+        files_texture.sort()
+        files_nocs = glob.glob(os.path.join(folder_img, '*_nocs.%s' % self.extension_nocs))
+        files_nocs.sort()
+        files_normal = glob.glob(os.path.join(folder_img, '*_normal.%s' % self.extension_nocs))
+        files_normal.sort()
+
+        # why random views?
+        if self.random_view:
+            idx_img = random.randint(0, len(files_texture)-1)
+        else:
+            idx_img = 0
+
+        filename_texture = files_texture[idx_img]
+        filename_nocs = files_nocs[idx_img]
+        filename_normal = files_normal[idx_img]
+
+        texture = imageio.imread(filename_texture, **self.imageio_kwargs)
+        texture = np.asarray(texture)
+        if texture.shape[2] == 4:
+            texture = texture[:,:,:3]
+
+        nocs_map = imageio.imread(filename_nocs, **self.imageio_kwargs)
+        nocs_map = np.asarray(nocs_map)
+        if nocs_map.shape[2] == 4:
+            nocs_map = nocs_map[:,:,:3]
+
+        normals = imageio.imread(filename_normal, **self.imageio_kwargs)
+        normals = np.asarray(normals)
+        if normals.shape[2] == 4:
+            normals = normals[:,:,:3]
+
+        if texture.dtype == np.uint8:
+            texture = texture.astype(np.float32) / 255
+        else:
+            texture = texture.astype(np.float32)
+
+        if self.transform_texture is not None:
+            texture = self.transform_texture(texture)
+
+        # Converts NOCS Map to pointcloud with color values being the surface normals
+        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+
+        mask = (texture != [0,0,0]).astype("float")
+        texture = texture.transpose(2, 0, 1)
+        mask = mask.transpose(2, 0, 1)
+        #transpose NOCS PC
+        nocs_pc = nocs.Points.transpose(1, 0)
+        nocs_normals = nocs.Colors.transpose(1, 0)
+
+        # Values in the image are from range [0...255], thus dividing by 255.
+        nocs_pc /= 255
+        nocs_normals /= 255
+
+        data = {
+            'img': texture,
+            'mask': mask,
+            'nocs_points': nocs_pc,
+            'nocs_normals': nocs_normals
+            }
+
+        return data
+
+    def check_complete(self, files):
+        complete = (self.folder_name in files)
+        # TODO: check camera
+        return complete
+
+class NOCSTextureVisualizeField(Field):
+    def __init__(self, folder_name,transform_texture=None,
+                 extension_texture='png', extension_nocs='png', random_view=True,
+                 imageio_kwargs=dict()):
+        self.folder_name = folder_name
+        self.transform_texture = transform_texture
+        self.extension_texture = extension_texture
+        self.extension_nocs = extension_nocs
+        self.random_view = random_view
+        self.imageio_kwargs = dict()
+
+    def load(self, model_path, idx):
+        folder_img = os.path.join(model_path, self.folder_name)
+        files_texture = glob.glob(os.path.join(folder_img, '*_texture.%s' % self.extension_texture))
+        files_texture.sort()
+        files_nocs = glob.glob(os.path.join(folder_img, '*_nocs.%s' % self.extension_nocs))
+        files_nocs.sort()
+        files_normal = glob.glob(os.path.join(folder_img, '*_normal.%s' % self.extension_nocs))
+        files_normal.sort()
+        
+        texture_all = []
+        mask_all = []
+        nocs_all = []
+        normal_all = []
+
+        for i in range(len(files_texture)):
+            filename_texture = files_texture[i]
+            filename_nocs = files_nocs[i]
+            filename_normal = files_normal[i]
+
+            texture = imageio.imread(filename_texture, **self.imageio_kwargs)
+            texture = np.asarray(texture)
+            if texture.shape[2] == 4:
+                texture = texture[:,:,:3]
+
+            nocs_map = imageio.imread(filename_nocs, **self.imageio_kwargs)
+            nocs_map = np.asarray(nocs_map)
+            if nocs_map.shape[2] == 4:
+                nocs_map = nocs_map[:,:,:3]
+
+            normals = imageio.imread(filename_normal, **self.imageio_kwargs)
+            normals = np.asarray(normals)
+            if normals.shape[2] == 4:
+                normals = normals[:,:,:3]
+
+            if texture.dtype == np.uint8:
+                texture = texture.astype(np.float32) / 255
+            else:
+                texture = texture.astype(np.float32)
+
+            if self.transform_texture is not None:
+                texture = self.transform_texture(texture)
+
+            # Converts NOCS Map to pointcloud with color values being the surface normals
+            nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+
+            mask = (texture != [0,0,0]).astype("float")
+            texture = texture.transpose(2, 0, 1)
+            mask = mask.transpose(2, 0, 1)
+            #transpose NOCS PC
+            nocs_pc = nocs.Points.transpose(1, 0)
+            nocs_normals = nocs.Colors.transpose(1, 0)
+
+            # Values in the image are from range [0...255], thus dividing by 255.
+            nocs_pc /= 255
+            nocs_normals /= 255
+
+            texture_all.append(texture)
+            mask_all.append(mask)
+            nocs_all.append(nocs_pc)
+            normal_all.append(nocs_normals)
+
+        data = {
+            'img': np.stack(texture),
+            'mask': np.stack(mask),
+            'nocs_points': np.stack(nocs_all),
+            'nocs_normals': np.stack(normal_all)
+            }
+
+        return data

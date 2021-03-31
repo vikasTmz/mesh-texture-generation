@@ -102,10 +102,10 @@ def get_dataset(mode, cfg, input_sampling=True):
         data.ResizeImage((224, 224), order=0),
     ])
 
-    transform_depth = torchvision.transforms.Compose([
-        data.ImageToDepthValue(),
-        data.ResizeImage((img_size, img_size), order=0),
-    ])
+    # transform_depth = torchvision.transforms.Compose([
+    #     data.ImageToDepthValue(),
+    #     data.ResizeImage((img_size, img_size), order=0),
+    # ])
 
     pcl_transform = [data.SubsamplePointcloud(pc_subsampling)]
     if pcl_knn is not None:
@@ -115,49 +115,49 @@ def get_dataset(mode, cfg, input_sampling=True):
 
     if mode == 'train':
         fields = {
-            '2d': data.DepthImageField(
-                'image', 'depth', transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True),
+            '2d': data.NOCSTextureField(
+                'image', transform_img, 'png',
+                'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'jpg'),
+                                          transform_img_input, 'png'), # changed 'jpg' to 'png'
         }
         mode_ = 'train'
 
     elif mode == 'val_eval':
         fields = {
-            '2d': data.DepthImageField(
-                'image', 'depth', transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True),
+            '2d': data.NOCSTextureField(
+                'image', transform_img, 'png',
+                'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'jpg'),
+                                          transform_img_input, 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
     elif mode == 'val_vis':
         fields = {
-            '2d': data.DepthImageVisualizeField(
-                'visualize/image', 'visualize/depth', 
-                transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True
+            '2d': data.NOCSTextureVisualizeField(
+                'visualize/image',
+                transform_img, 'png',
+                'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'jpg'),
+                                          transform_img_input, 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
     elif mode == 'test_eval':
         fields = {
-            '2d': data.DepthImageVisualizeField(
-                'image', 'depth', 
-                transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True
+            '2d': data.NOCSTextureVisualizeField(
+                'visualize/image',
+                transform_img, 'png',
+                'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'jpg',
+                                          transform_img_input, 'png',  # changed 'jpg' to 'png'
                                           random_view=input_sampling),
             'idx': data.IndexField(),
         }
@@ -165,14 +165,14 @@ def get_dataset(mode, cfg, input_sampling=True):
 
     elif mode == 'test_vis':
         fields = {
-            '2d': data.DepthImageVisualizeField(
-                'visualize/image', 'visualize/depth', 
-                transform_img, transform_depth, 'png',
-                'exr', with_camera=True, random_view=True
+            '2d': data.NOCSTextureVisualizeField(
+                'visualize/image',
+                transform_img, 'png',
+                'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'jpg',
+                                          transform_img_input, 'png',  # changed 'jpg' to 'png'
                                           random_view=input_sampling),
             'idx': data.IndexField(),
         }

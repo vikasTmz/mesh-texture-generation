@@ -106,7 +106,7 @@ class Trainer(BaseTrainer):
 
         return losses
 
-    def train_step_d(self, batch):
+    def train_step_d(self, batch):  # ToDo: Modify this
         '''
         A single train step of the discriminator
         '''
@@ -160,7 +160,7 @@ class Trainer(BaseTrainer):
 
         return self.w_gan * (dloss_fake.item() + dloss_real.item())
 
-    def train_step_g(self, batch):
+    def train_step_g(self, batch):  # ToDo: Modify this
         '''
         A single train step of the generator part of generative model 
         (VAE: Encoder+Decoder and GAN: Generator)
@@ -231,22 +231,22 @@ class Trainer(BaseTrainer):
         self.optimizer_g.zero_grad()
 
         # Get data
-        depth = batch['2d.depth'].to(self.device)
+        nocs_points = batch['2d.nocs_points'].to(self.device)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device)
         img_real = batch['2d.img'].to(self.device)
-        cam_K = batch['2d.camera_mat'].to(self.device)
-        cam_W = batch['2d.world_mat'].to(self.device)
+        mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
-        condition = batch['condition'].to(self.device)
+        condition = batch['condition'].to(self.device) # ToDo: Modify this
 
         # Loss on fake
-        img_fake = model_g(depth, cam_K, cam_W, mesh_repr, condition)
+        img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr, condition)  # ToDo: Modify this
         loss_pix = 0
         loss_gan = 0
 
         if self.pix_loss is True:
             loss_pix = self.compute_loss(img_fake, img_real)
         if self.gan_loss is True:
-            d_fake = model_d(img_fake, depth, mesh_repr)
+            d_fake = model_d(img_fake, depth, mesh_repr)  # ToDo: Modify this
             loss_gan = self.compute_gan_loss(d_fake, 1)
 
         # weighting
@@ -294,12 +294,12 @@ class Trainer(BaseTrainer):
         '''
         Evaluation step with L1, SSIM, featl1 metrics
         '''
-        depth = batch['2d.depth'].to(self.device)
+        nocs_points = batch['2d.nocs_points'].to(self.device)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device)
         img_real = batch['2d.img'].to(self.device)
-        cam_K = batch['2d.camera_mat'].to(self.device)
-        cam_W = batch['2d.world_mat'].to(self.device)
+        mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
-        condition = batch['condition'].to(self.device)
+        condition = batch['condition'].to(self.device)  # ToDo: Modify this
 
         # Get model
         model_g = self.model_g
@@ -310,7 +310,7 @@ class Trainer(BaseTrainer):
 
         # Predict
         with torch.no_grad():
-            img_fake = model_g(depth, cam_K, cam_W, mesh_repr, condition)
+            img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr, condition)  # ToDo: Modify this
         
         # Derive metrics
         loss_val = self.compute_loss(img_fake, img_real)
@@ -326,16 +326,16 @@ class Trainer(BaseTrainer):
         '''
         Visualization step
         '''
-        depth = batch['2d.depth'].to(self.device)
+        nocs_points = batch['2d.nocs_points'].to(self.device)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device)
         img_real = batch['2d.img'].to(self.device)
-        cam_K = batch['2d.camera_mat'].to(self.device)
-        cam_W = batch['2d.world_mat'].to(self.device)
+        mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
-        condition = batch['condition'].to(self.device)
+        condition = batch['condition'].to(self.device)  # ToDo: Modify this
 
         # determine constants
-        batch_size = depth.size(0)
-        num_views = depth.size(1)
+        batch_size = img_real.size(0)
+        num_views = img_real.size(1)
         assert(num_views == 5)
 
         mesh_points = mesh_repr['points']
@@ -344,7 +344,7 @@ class Trainer(BaseTrainer):
         # batch loop
         for j in range(batch_size):
 
-            # Gather input information on shape, depth, camera and condition
+            # Gather input information on shape, ncos, camera and condition
             geom_repr = {
                 'points': mesh_points[j].expand(num_views,
                                                 mesh_points.size(1),
@@ -354,8 +354,12 @@ class Trainer(BaseTrainer):
                                                   mesh_normals.size(2)),
             }
 
-            depth_ = depth[j]
+            nocs_points_ = nocs_points[j]
+            nocs_normals_ = nocs_normals[j]
+
             img_real_ = img_real[j]
+            mask_ = mask[j]
+             # ToDo: Modify this
             if len(condition.size()) == 1:
                 condition_ = condition[j].expand(num_views)
             else:
@@ -363,9 +367,6 @@ class Trainer(BaseTrainer):
                                                  condition.size(1),
                                                  condition.size(2),
                                                  condition.size(3))
-            cam_K_ = cam_K[j]
-            cam_W_ = cam_W[j]
-
             #~~~\\\\\\\\\\
             saveidfake = str(j+1) + "." + str(epIt).rjust(6, '0')
             saveidcond = str(j+1) + "." + str(epIt).rjust(6, '0')
@@ -379,7 +380,7 @@ class Trainer(BaseTrainer):
             # predict fake images and save
             self.model_g.eval()
             with torch.no_grad():
-                img_fake = self.model_g(depth_, cam_K_, cam_W_,
+                img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
                                         geom_repr, condition_)
             save_image(img_fake.cpu(),
                        os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))

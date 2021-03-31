@@ -14,13 +14,9 @@ encoder_dict = {
 decoder_dict = {
     'each_layer_c': decoder.DecoderEachLayerC,
     'each_layer_c_larger': decoder.DecoderEachLayerCLarger,
-    'each_layer_c_larger_NOcond' : decoder.DecoderEachLayerCLargerNoC,
     'each_layer_c_larger_localGEO' : decoder.DecoderEachLayerCLargerLOCALGEO,    
     'DecoderPE' : decoder.DecoderPE,
-    'DecoderPE_NOcond' : decoder.DecoderPEnoC,
     'DecoderPE_localGEO' : decoder.DecoderPELOCALGEO,
-    'DecoderSIREN_NOcond' : decoder.DecoderSIRENnoC,
-    'DecoderSIRENwPE_NOcond' : decoder.DecoderSIRENPEnoC,    
 }
 
 discriminator_dict = {
@@ -34,7 +30,7 @@ vae_encoder_dict = {
 
 class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
-                 vae_encoder=None, p0_z=None, white_bg=True):
+                 vae_encoder=None, p0_z=None, white_bg=False):
         super().__init__()
         
         if p0_z is None:
@@ -47,17 +43,17 @@ class TextureNetwork(nn.Module):
         self.p0_z = p0_z
         self.white_bg = white_bg
 
-    def forward(self, depth, cam_K, cam_W, geometry,
+    def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition=None, z=None, sample=True):
         """Generate an image .
 
         Args:
-            depth (torch.FloatTensor): tensor of size B x 1 x N x M
-                representing depth of at pixels
-            cam_K (torch.FloatTensor): tensor of size B x 3 x 4 representing
-                camera projectin matrix
-            cam_W (torch.FloatTensor): tensor of size B x 3 x 4 representing
-                camera world matrix
+            nocs_points (torch.FloatTensor): tensor of size B x 3 x (N * M)
+                representing NOCS pointcloud
+            nocs_normals (torch.FloatTensor): tensor if size B x 3 x (N * M)
+                representing normals of NOCS pointcloud
+            mask (torch.FloatTensor): tensor of size B x 3 x N x M 
+                representing mask of background from a given view point.
             geometry (dict): representation of geometry
             condition
             z
@@ -66,18 +62,19 @@ class TextureNetwork(nn.Module):
             img (torch.FloatTensor): tensor of size B x 3 x N x M representing
                 output image
         """
-        batch_size, _, N, M = depth.size()
-        assert(depth.size(1) == 1)
-        assert(cam_K.size() == (batch_size, 3, 4))
-        assert(cam_W.size() == (batch_size, 3, 4))
+        batch_size, _, N, M = mask.size()
 
-        loc3d, mask = self.depth_map_to_3d(depth, cam_K, cam_W)
-        loc3d = loc3d.view(batch_size, 3, N * M)
+        """
+            We don't need to call depth_map_to_3d as we are getting our pointcloud from the 
+            NOCS map. This is done in the dataloader see .../data/fields.py
+            # loc3d, mask = self.depth_map_to_3d(depth, cam_K, cam_W)
+            # loc3d = loc3d.view(batch_size, 3, N * M)
+
+        """
 
         geom_descr = self.encode_geometry(geometry)
-
-        loc3d_geom_descr = None
         
+        ## ToDo: Need to clean this up :)
         #~~~ \\\\\\\\\\\\\\\\\
         #\\\\\\\\\\\\\\  local geometry - FAISS  \\\\\\\\\\\\\\\
         #geoLOCALdim = geom_descr['local'].size()[1]
@@ -129,7 +126,6 @@ class TextureNetwork(nn.Module):
         #//////////////  Local geometry - KNN-GAUSSIAN  ///////////////
         
         #\\\\\\\\\\\\\\  local geometry - ORIG  \\\\\\\\\\\\\\\
-        #loc3d_geom_descr = None
 
         # Figure out how to get local features from geom_descr
         # i.e how to get loc3d points from geometry points to get their index in geom_descr
@@ -152,7 +148,6 @@ class TextureNetwork(nn.Module):
         
         
         # #\\\\\\\\\\\\\\  local geometry - CORRECTED  \\\\\\\\\\\\\\\
-        # loc3d_geom_descr = None  
         # r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
         # r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
         # mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
@@ -173,7 +168,7 @@ class TextureNetwork(nn.Module):
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
         
-        x = self.decode(loc3d, geom_descr, z, loc3d_geom_descr)
+        x = self.decode(nocs_points, geom_descr, z) # ToDo: Modify this
         x = x.view(batch_size, 3, N, M)
 
         if self.white_bg is False:
@@ -190,7 +185,7 @@ class TextureNetwork(nn.Module):
         faces_center = mesh.triangles_center
         return mesh, faces_center
 
-    def elbo(self, image_real, depth, cam_K, cam_W, geometry):
+    def elbo(self, image_real, depth, cam_K, cam_W, geometry):  # ToDo: Modify this
         batch_size, _, N, M = depth.size()
 
         assert(depth.size(1) == 1)
@@ -245,7 +240,7 @@ class TextureNetwork(nn.Module):
         geom_descr = self.geometry_encoder(geometry)
         return geom_descr
 
-    def decode(self, loc3d, c, z, loc3d_geom_descr=None):
+    def decode(self, loc3d, c, z):
         """Decode image from 3D locations, conditional encoding and latent
         encoding.
 
