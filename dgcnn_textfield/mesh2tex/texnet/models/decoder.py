@@ -150,7 +150,7 @@ class DecoderEachLayerCLarger(nn.Module):
         
 
         cz = torch.cat([c, z], dim=1)
-        #breakpoint()
+        p = p.type(torch.float)
         net = self.conv_p(p)
         net = net + self.fc_cz_0(cz).unsqueeze(2)
         net = self.block0(net)
