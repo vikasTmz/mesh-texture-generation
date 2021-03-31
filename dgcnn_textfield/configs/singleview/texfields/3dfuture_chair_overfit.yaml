@@ -24,6 +24,7 @@ model:
   decoder: DecoderPE
   encoder: resnet18
   geometry_encoder: DGCNNresnet
+  local_geo: ORG #{GAUSS, ORG, SURFNORM, None}
   decoder_kwargs:
     leaky: True
     resnet_leaky: False

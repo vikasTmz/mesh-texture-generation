@@ -27,6 +27,7 @@ def get_models(cfg, dataset=None, device=None):
     z_dim = cfg['model']['z_dim']
     c_dim = cfg['model']['c_dim']
     white_bg = cfg['model']['white_bg']
+    local_geo = cfg['model']['local_geo']
     # Create generator
 
     if encoder == "idx":
@@ -52,7 +53,7 @@ def get_models(cfg, dataset=None, device=None):
     p0_z = get_prior_z(cfg, device)
 
     generator = models.TextureNetwork(
-        decoder, geometry_encoder, encoder, vae_encoder, p0_z, white_bg
+        decoder, geometry_encoder, encoder, vae_encoder, p0_z, white_bg, local_geo
     )
 
     # Create discriminator

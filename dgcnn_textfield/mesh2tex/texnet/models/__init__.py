@@ -30,7 +30,7 @@ vae_encoder_dict = {
 
 class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
-                 vae_encoder=None, p0_z=None, white_bg=False):
+                 vae_encoder=None, p0_z=None, white_bg=False, local_geo=None):
         super().__init__()
         
         if p0_z is None:
@@ -42,6 +42,7 @@ class TextureNetwork(nn.Module):
         self.vae_encoder = vae_encoder
         self.p0_z = p0_z
         self.white_bg = white_bg
+        self.local_geo = local_geo
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition=None, z=None, sample=True):
@@ -72,94 +73,74 @@ class TextureNetwork(nn.Module):
 
         """
 
+        # Get Shape embeddings (global and local)
         geom_descr = self.encode_geometry(geometry)
-        
-        ## ToDo: Need to clean this up :)
-        #~~~ \\\\\\\\\\\\\\\\\
-        #\\\\\\\\\\\\\\  local geometry - FAISS  \\\\\\\\\\\\\\\
-        #geoLOCALdim = geom_descr['local'].size()[1]
-        #import faiss
-        #index = faiss.IndexFlatL2(geoLOCALdim)
-        #index.add(        
-        #//////////////  Local geometry - FAISS  ///////////////
-        
 
-        #\\\\\\\\\\\\\\  local geometry - (KNN-)GAUSSIAN  \\\\\\\\\\\\\\\
-        # # (no k):
-        # #k = 20
-        # #sigma = 0.1
-        # #sigma = 0.1015
-        # sigma = 0.0134
-        # geoLOCALdim = geom_descr['local'].size()[1]
+        if self.local_geo == "GAUSS":
+            """
+                Gaussian weighting
+            """
+            # (no k):
+            #k = 20
+            #sigma = 0.1
+            #sigma = 0.1015
+            sigma = 0.0134
+            geoLOCALdim = geom_descr['local'].size()[1]
+            
+            
+            r_xyz1 = torch.sum(nocs_points * nocs_points, dim=1, keepdim=True)  # (B,N,1)
+            r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
+            mul = torch.matmul(geometry['points'].permute(0,2,1), nocs_points)         # (B,M,N)
+            dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
+            
+            # (no k) \\\
+            #breakpoint()
+            gauss = torch.exp((-1)*(dist/sigma**2))
+            gauss = gauss.permute(0, 2, 1)
+            geolocal = geom_descr['local'].permute(0, 2, 1)
+            geolocal = torch.matmul(gauss, geolocal)
+            geom_descr['local'] = geolocal.permute(0, 2, 1)
+            #if cam_K.size(0) == 5:
+               #breakpoint()
+            # (no k) ///        
+            
+            ## (no k):
+            ##kdist, kid = torch.topk(dist, k, 1, largest=False, sorted=False)        
+            ##note that kdist, dist are actually distances squared
+            #gauss = torch.exp((-1)*(kdist/sigma**2))
+            ##breakpoint()
+            #geolocal = torch.unsqueeze(geom_descr['local'],2)
+            #geolocal = geolocal.repeat(1, 1, k, 1)
+            #kid = torch.unsqueeze(kid, 1)
+            #kid = kid.repeat(1, geoLOCALdim, 1, 1)
+            #geolocal = torch.gather(geolocal, 3, kid)
+            #gauss=torch.unsqueeze(gauss, 1)
+            #gauss=gauss.repeat(1, 128, 1, 1)
+            #geolocal = geolocal * gauss
+            #geom_descr['local'] = torch.sum(geolocal, 2)      
         
-        
-        # r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
-        # r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
-        # mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
-        # dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
-        
-        # # (no k) \\\
-        # #breakpoint()
-        # gauss = torch.exp((-1)*(dist/sigma**2))
-        # gauss = gauss.permute(0, 2, 1)
-        # geolocal = geom_descr['local'].permute(0, 2, 1)
-        # geolocal = torch.matmul(gauss, geolocal)
-        # geom_descr['local'] = geolocal.permute(0, 2, 1)
-        # #if cam_K.size(0) == 5:
-        #    #breakpoint()
-        # # (no k) ///        
-        
-        # ## (no k):
-        # ##kdist, kid = torch.topk(dist, k, 1, largest=False, sorted=False)        
-        # ##note that kdist, dist are actually distances squared
-        # #gauss = torch.exp((-1)*(kdist/sigma**2))
-        # ##breakpoint()
-        # #geolocal = torch.unsqueeze(geom_descr['local'],2)
-        # #geolocal = geolocal.repeat(1, 1, k, 1)
-        # #kid = torch.unsqueeze(kid, 1)
-        # #kid = kid.repeat(1, geoLOCALdim, 1, 1)
-        # #geolocal = torch.gather(geolocal, 3, kid)
-        # #gauss=torch.unsqueeze(gauss, 1)
-        # #gauss=gauss.repeat(1, 128, 1, 1)
-        # #geolocal = geolocal * gauss
-        # #geom_descr['local'] = torch.sum(geolocal, 2)      
-        #//////////////  Local geometry - KNN-GAUSSIAN  ///////////////
-        
-        #\\\\\\\\\\\\\\  local geometry - ORIG  \\\\\\\\\\\\\\\
+        elif self.local_geo == "ORG":
+            """
+                Euclidean distance search
+            """
+            r_xyz1 = torch.sum(nocs_points * nocs_points, dim=1, keepdim=True)  # (B,N,1)
+            r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
+            mul = torch.matmul(geometry['points'].permute(0,2,1), nocs_points)         # (B,M,N)
+            dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
+            shortest = torch.argmin(dist, dim=1)
+            geoLOCALdim = geom_descr['local'].size()[1]
+            shortest= torch.unsqueeze(shortest, 1)
+            shortest = shortest.repeat(1, geoLOCALdim, 1)
+            geom_descr['local'] = torch.gather(geom_descr['local'], 2, shortest)
 
-        # Figure out how to get local features from geom_descr
-        # i.e how to get loc3d points from geometry points to get their index in geom_descr
-        # torch.argsort(a, dim=1)
-        
-        #r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
-        #r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
-        #mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
-        #dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
-        
-        # original local version:
-        #indices = torch.argsort(dist, dim=1)
-        #shortest = indices[0,0,:]
-        #geom_descr['local'] = geom_descr['local'][:,:,shortest]        
-        # CORRECTED, BELOW:
-        # Two issues: ONE: use argmin not argsort, 
-        # TWO: shortest selects for only first batch (ie, would be shortest = indices[:,0,:])
-        # (both addressed with correction) below, no need for 'indices'...        
-        #////////////  Local geometry - ORIG  ///////////////
-        
-        
-        # #\\\\\\\\\\\\\\  local geometry - CORRECTED  \\\\\\\\\\\\\\\
-        # r_xyz1 = torch.sum(loc3d * loc3d, dim=1, keepdim=True)  # (B,N,1)
-        # r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
-        # mul = torch.matmul(geometry['points'].permute(0,2,1), loc3d)         # (B,M,N)
-        # dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
-        # shortest = torch.argmin(dist, dim=1)
-        # geoLOCALdim = geom_descr['local'].size()[1]
-        # shortest= torch.unsqueeze(shortest, 1)
-        # shortest = shortest.repeat(1, geoLOCALdim, 1)
-        # geom_descr['local'] = torch.gather(geom_descr['local'], 2, shortest)
-        # #if cam_K.size(0) == 5:
-        # #    breakpoint()        
-        # #////////////  Local geometry - CORRECTED  ///////////////         
+        elif self.local_geo == "SURFNORM":
+            """
+                Use precomputed surface normals of NOCS pointcloud and get local
+                embedding by running DGCNN again
+            """
+            nocs_geometry = {'points':nocs_points, 'normals':nocs_normals}
+            nocs_geom_descr = self.encode_geometry(nocs_geometry)
+            geom_descr['local'] = nocs_geom_descr['local']
 
 
         if self.encoder is not None:
