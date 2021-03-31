@@ -231,8 +231,8 @@ class Trainer(BaseTrainer):
         self.optimizer_g.zero_grad()
 
         # Get data
-        nocs_points = batch['2d.nocs_points'].to(self.device)
-        nocs_normals = batch['2d.nocs_normals'].to(self.device)
+        nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
@@ -294,8 +294,8 @@ class Trainer(BaseTrainer):
         '''
         Evaluation step with L1, SSIM, featl1 metrics
         '''
-        nocs_points = batch['2d.nocs_points'].to(self.device)
-        nocs_normals = batch['2d.nocs_normals'].to(self.device)
+        nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
@@ -326,8 +326,8 @@ class Trainer(BaseTrainer):
         '''
         Visualization step
         '''
-        nocs_points = batch['2d.nocs_points'].to(self.device)
-        nocs_normals = batch['2d.nocs_normals'].to(self.device)
+        nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
