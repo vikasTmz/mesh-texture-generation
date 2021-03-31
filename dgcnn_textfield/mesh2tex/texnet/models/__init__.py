@@ -176,7 +176,8 @@ class TextureNetwork(nn.Module):
         else:
             x_bg = torch.ones_like(x)
 
-        img = (mask * x).permute(0, 1, 3, 2) + (1 - mask.permute(0, 1, 3, 2)) * x_bg
+        # removed .permute(0, 1, 3, 2) : this was originally applied in depth_map_to_3d
+        img = (mask * x) + (1 - mask) * x_bg
 
         return img
 
@@ -185,7 +186,8 @@ class TextureNetwork(nn.Module):
         faces_center = mesh.triangles_center
         return mesh, faces_center
 
-    def elbo(self, image_real, depth, cam_K, cam_W, geometry):  # ToDo: Modify this
+    # ToDo: Modify this (multiple parts)
+    def elbo(self, image_real, depth, cam_K, cam_W, geometry):
         batch_size, _, N, M = depth.size()
 
         assert(depth.size(1) == 1)

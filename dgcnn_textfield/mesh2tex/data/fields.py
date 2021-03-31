@@ -57,7 +57,7 @@ class ImagesField(Field):
 
     def load(self, model_path, idx):
         folder = os.path.join(model_path, self.folder_name)
-        files = glob.glob(os.path.join(folder, '*.%s' % self.extension))
+        files = glob.glob(os.path.join(folder, '*_texture.%s' % self.extension))
         files.sort()
         if self.random_view:
             idx_img = random.randint(0, len(files)-1)
