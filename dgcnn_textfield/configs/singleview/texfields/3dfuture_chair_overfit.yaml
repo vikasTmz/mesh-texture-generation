@@ -1,6 +1,6 @@
 method: texnet
 data:
-  path_shapes: ../../texfield_data/shapenet/shapenet_textfield_car/
+  path_shapes: ../../texfield_data/3dfuture/
   dataset_imgs_type: image_folder
   img_size: 256
 training:

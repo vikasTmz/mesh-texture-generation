@@ -356,9 +356,9 @@ class NOCSTextureField(Field):
         nocs_pc = nocs.Points.transpose(1, 0)
         nocs_normals = nocs.Colors.transpose(1, 0)
 
-        # Values in the image are from range [0...255], thus dividing by 255.
-        nocs_pc /= 255
-        nocs_normals /= 255
+        # Ignore: Values in the image are from range [0...255], thus dividing by 255.
+        #nocs_pc /= 255
+        #nocs_normals /= 255
 
         data = {
             'img': texture,
@@ -437,9 +437,9 @@ class NOCSTextureVisualizeField(Field):
             nocs_pc = nocs.Points.transpose(1, 0)
             nocs_normals = nocs.Colors.transpose(1, 0)
 
-            # Values in the image are from range [0...255], thus dividing by 255.
-            nocs_pc /= 255
-            nocs_normals /= 255
+            # Ignore: Values in the image are from range [0...255], thus dividing by 255.
+            #nocs_pc /= 255
+            #nocs_normals /= 255
 
             texture_all.append(texture)
             mask_all.append(mask)
@@ -447,8 +447,8 @@ class NOCSTextureVisualizeField(Field):
             normal_all.append(nocs_normals)
 
         data = {
-            'img': np.stack(texture),
-            'mask': np.stack(mask),
+            'img': np.stack(texture_all),
+            'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
             'nocs_normals': np.stack(normal_all)
             }

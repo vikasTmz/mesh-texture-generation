@@ -1,7 +1,7 @@
 """Base file for starting training
 """
 #~~~\\\\\\\\\\\\
-nEps = 30000
+nEps = None
 #~~~////////////
 
 import torch
