@@ -21,7 +21,7 @@ training:
   experiment: 'conditional'
   gradient_penalties_reg: 0.
 model:
-  decoder: DecoderPE
+  decoder: DecoderPE_localGEO
   encoder: resnet18
   geometry_encoder: DGCNNresnet
   local_geo: ORG #{GAUSS, ORG, SURFNORM, None}
