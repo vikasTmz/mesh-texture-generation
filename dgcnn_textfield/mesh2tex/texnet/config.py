@@ -53,7 +53,8 @@ def get_models(cfg, dataset=None, device=None):
     p0_z = get_prior_z(cfg, device)
 
     generator = models.TextureNetwork(
-        decoder, geometry_encoder, encoder, vae_encoder, p0_z, white_bg, local_geo
+        decoder, geometry_encoder, encoder, vae_encoder, 
+        p0_z, white_bg, local_geo, cfg['model']['encoder']
     )
 
     # Create discriminator
@@ -100,7 +101,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     ])
 
     transform_img_input = transforms.Compose([
-        data.ResizeImage((224, 224), order=0),
+        data.ResizeImage((img_size, img_size), order=0),
     ])
 
     # transform_depth = torchvision.transforms.Compose([
@@ -109,8 +110,8 @@ def get_dataset(mode, cfg, input_sampling=True):
     # ])
 
     pcl_transform = [data.SubsamplePointcloud(pc_subsampling)]
-    if pcl_knn is not None:
-        pcl_transform += [data.ComputeKNNPointcloud(pcl_knn)]
+    # if pcl_knn is not None:
+        # pcl_transform += [data.ComputeKNNPointcloud(pcl_knn)]
 
     pcl_transform = transforms.Compose(pcl_transform)
 
@@ -120,8 +121,8 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'image', transform_img, 'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'png'), # changed 'jpg' to 'png'
+            'condition': data.NOCSConditionalImagesField('input_image', 
+                transform_img_input, pcl_transform, 'png', 'png'), # changed 'jpg' to 'png'
         }
         mode_ = 'train'
 
@@ -131,8 +132,8 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'image', transform_img, 'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'png'),  # changed 'jpg' to 'png'
+            'condition': data.NOCSConditionalImagesField('input_image', 
+                transform_img_input, pcl_transform, 'png', 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
@@ -144,8 +145,8 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'png'),  # changed 'jpg' to 'png'
+            'condition': data.NOCSConditionalImagesField('input_image', 
+                transform_img_input, pcl_transform, 'png', 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
@@ -157,9 +158,8 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'png',  # changed 'jpg' to 'png'
-                                          random_view=input_sampling),
+            'condition': data.NOCSConditionalImagesField('input_image', 
+                transform_img_input, pcl_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
         mode_ = 'test'
@@ -172,9 +172,8 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.ImagesField('input_image',
-                                          transform_img_input, 'png',  # changed 'jpg' to 'png'
-                                          random_view=input_sampling),
+            'condition': data.NOCSConditionalImagesField('input_image', 
+                transform_img_input, pcl_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
         mode_ = 'test'

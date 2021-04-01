@@ -5,7 +5,7 @@ from mesh2tex.data.core import (
     collate_remove_none, worker_init_fn
 )
 from mesh2tex.data.fields import (
-   ImagesField, PointCloudField,
+   ImagesField, NOCSConditionalImagesField, PointCloudField,
    DepthImageField, NOCSTextureField, MeshField,
    DepthImageVisualizeField, NOCSTextureVisualizeField, IndexField,
 )
@@ -27,6 +27,7 @@ __all__ = [
     worker_init_fn,
     # Fields
     ImagesField,
+    NOCSConditionalImagesField,
     PointCloudField,
     DepthImageField,
     NOCSTextureField,

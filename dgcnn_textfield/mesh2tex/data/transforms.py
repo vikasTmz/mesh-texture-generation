@@ -25,6 +25,7 @@ class SubsamplePointcloud(object):
         points = data[None]
         normals = data['normals']
 
+        # np.random.seed(self.N)
         indices = np.random.randint(points.shape[1], size=self.N)
         data_out[None] = points[:, indices]
         data_out['normals'] = normals[:, indices]

@@ -9,6 +9,7 @@ from mesh2tex.texnet.models import (
 
 encoder_dict = {
     'resnet18': image_encoder.Resnet18,
+    'imageDGCNN' : image_encoder.DGCNNImageResnetConv
 }
 
 decoder_dict = {
@@ -30,7 +31,8 @@ vae_encoder_dict = {
 
 class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
-                 vae_encoder=None, p0_z=None, white_bg=False, local_geo=None):
+                 vae_encoder=None, p0_z=None, white_bg=False, 
+                 local_geo=None, encoder_type=None):
         super().__init__()
         
         if p0_z is None:
@@ -43,9 +45,10 @@ class TextureNetwork(nn.Module):
         self.p0_z = p0_z
         self.white_bg = white_bg
         self.local_geo = local_geo
+        self.encoder_type = encoder_type
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
-                condition=None, z=None, sample=True):
+                condition_img=None, condition_dgcnn=None, z=None, sample=True):
         """Generate an image .
 
         Args:
@@ -144,7 +147,10 @@ class TextureNetwork(nn.Module):
 
 
         if self.encoder is not None:
-            z = self.encode(condition)
+            if self.encoder_type == 'resnet18':
+                z = self.encode(condition_img)
+            elif self.encoder_type == 'imageDGCNN':
+                z = self.encode(condition_dgcnn)
             z = z.cuda()
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
@@ -230,9 +236,12 @@ class TextureNetwork(nn.Module):
         Args:
             loc3d (torch.FloatTensor): tensor of size B x 3 x K
                 with 3D locations of the query
-            c (torch.FloatTensor): tensor of size B x C with the encoding of
+            c (dictionary of size two torch.FloatTensor): 
+                tensor of size B x C with the global and or local encoding of
                 the 3D meshes
-            z (torch.FloatTensor): tensor of size B x Z with latent codes
+            z (dictionary of size two torch.FloatTensor): 
+                tensor of size B x Z with global and or local latent codes 
+                derived from the conditioned image or sampled from latent space
 
         Returns:
             rgb (torch.FloatTensor): tensor of size B x 3 x N representing

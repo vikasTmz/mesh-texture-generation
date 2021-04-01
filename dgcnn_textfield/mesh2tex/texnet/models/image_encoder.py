@@ -1,6 +1,8 @@
 import torch.nn as nn
 from torchvision import models
 
+from mesh2tex.geometry.pointnet import DGCNNResnetConv
+
 
 class Resnet18(nn.Module):
     ''' ResNet-18 conditioning network.
@@ -30,8 +32,13 @@ class Resnet18(nn.Module):
             x = normalize_imagenet(x)
         net = self.features(x)
         out = self.fc(net)
-        return out
 
+        image_descr = {
+            'global': out,
+            'local': None,
+        }
+
+        return image_descr
 
 def normalize_imagenet(x):
     x = x.clone()
@@ -39,3 +46,8 @@ def normalize_imagenet(x):
     x[:, 1] = (x[:, 1] - 0.456) / 0.224
     x[:, 2] = (x[:, 2] - 0.406) / 0.225
     return x
+
+class DGCNNImageResnetConv(DGCNNResnetConv):
+  def __init__(self, c_dim=128, dim=6, hidden_dim=128):
+    super().__init__() 
+

@@ -94,6 +94,76 @@ class ImagesField(Field):
         # TODO: check camera
         return complete
 
+# Image field
+class NOCSConditionalImagesField(Field):
+    def __init__(self, folder_name, transform_texture=None, transform_nocs=None,
+                 extension_texture='jpg', extension_nocs='png', random_view=True,
+                 imageio_kwargs=dict()):
+        self.folder_name = folder_name
+        self.transform_texture = transform_texture
+        self.transform_nocs = transform_nocs
+        self.extension_texture = extension_texture
+        self.extension_nocs = extension_nocs
+        self.random_view = random_view
+        self.imageio_kwargs = dict()
+
+    def load(self, model_path, idx):
+        folder_img = os.path.join(model_path, self.folder_name)
+        files_texture = glob.glob(os.path.join(folder_img, '*_texture.%s' % self.extension_texture))
+        files_texture.sort()
+        files_nocs = glob.glob(os.path.join(folder_img, '*_nocs.%s' % self.extension_nocs))
+        files_nocs.sort()
+
+        if self.random_view:
+            idx_img = random.randint(0, len(files_texture)-1)
+        else:
+            idx_img = 0
+
+        filename_texture = files_texture[idx_img]
+        filename_nocs = files_nocs[idx_img]
+
+        texture = imageio.imread(filename_texture, **self.imageio_kwargs)
+        texture = np.asarray(texture)
+        if texture.shape[2] == 4:
+            texture = texture[:,:,:3]
+
+        nocs_map = imageio.imread(filename_nocs, **self.imageio_kwargs)
+        nocs_map = np.asarray(nocs_map)
+        if nocs_map.shape[2] == 4:
+            nocs_map = nocs_map[:,:,:3]
+
+        if texture.dtype == np.uint8:
+            texture = texture.astype(np.float32) / 255
+        else:
+            texture = texture.astype(np.float32)
+
+        if self.transform_texture is not None:
+            texture = self.transform_texture(texture)
+
+        # Converts NOCS Map to pointcloud with color values being the texture
+        nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=True)
+
+        texture = texture.transpose(2, 0, 1)
+
+        #transpose NOCS PC
+        temp_data = {None: nocs.Points.transpose(1, 0),
+                    'normals': nocs.Colors.transpose(1, 0)}
+
+        if self.transform_nocs is not None:
+            temp_data = self.transform_nocs(temp_data)
+
+        data = {
+            'img': texture,
+            'nocs_points': temp_data[None],
+            'nocs_colors': temp_data['normals']
+        }
+
+        return data
+
+    def check_complete(self, files):
+        complete = (self.folder_name in files)
+        # TODO: check camera
+        return complete
 
 # 3D Fields
 class PointCloudField(Field):

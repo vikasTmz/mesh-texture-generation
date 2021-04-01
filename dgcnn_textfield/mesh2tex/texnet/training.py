@@ -235,11 +235,16 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
+        
         mesh_repr = geometry.get_representation(batch, self.device)
-        condition = batch['condition'].to(self.device) # ToDo: Modify this
+        
+        condition_img = batch['condition.img'].to(self.device)
+        condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
+                            'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
 
         # Loss on fake
-        img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr, condition)  # ToDo: Modify this
+        img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
+                             condition_img, condition_dgcnn)
         loss_pix = 0
         loss_gan = 0
 
@@ -298,9 +303,12 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
+        
         mesh_repr = geometry.get_representation(batch, self.device)
-        condition = batch['condition'].to(self.device)  # ToDo: Modify this
 
+        condition_img = batch['condition.img'].to(self.device)
+        condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
+                            'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
         # Get model
         model_g = self.model_g
         model_g.eval()
@@ -310,7 +318,8 @@ class Trainer(BaseTrainer):
 
         # Predict
         with torch.no_grad():
-            img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr, condition)  # ToDo: Modify this
+            img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
+                                condition_img, condition_dgcnn)
         
         # Derive metrics
         loss_val = self.compute_loss(img_fake, img_real)
@@ -330,9 +339,12 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        mesh_repr = geometry.get_representation(batch, self.device)
-        condition = batch['condition'].to(self.device)  # ToDo: Modify this
 
+        mesh_repr = geometry.get_representation(batch, self.device)
+
+        condition_img = batch['condition.img'].to(self.device)
+        condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
+                            'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
         # determine constants
         batch_size = img_real.size(0)
         num_views = img_real.size(1)
@@ -344,7 +356,7 @@ class Trainer(BaseTrainer):
         # batch loop
         for j in range(batch_size):
 
-            # Gather input information on shape, ncos, camera and condition
+            # Gather input information on shape, ncos and condition
             geom_repr = {
                 'points': mesh_points[j].expand(num_views,
                                                 mesh_points.size(1),
@@ -359,14 +371,31 @@ class Trainer(BaseTrainer):
 
             img_real_ = img_real[j]
             mask_ = mask[j]
-             # ToDo: Modify this
-            if len(condition.size()) == 1:
-                condition_ = condition[j].expand(num_views)
+
+            if len(condition_img.size()) == 1:
+                condition_dgcnn_ = {
+                'points': condition_dgcnn['points'][j].expand(num_views,
+                                                condition_dgcnn['points'].size(1),
+                                                condition_dgcnn['points'].size(2)),
+                'normals': condition_dgcnn['normals'][j].expand(num_views,
+                                                  condition_dgcnn['normals'].size(1),
+                                                  condition_dgcnn['normals'].size(2)),
+                }
+                condition_img_ = condition_img[j].expand(num_views)
+
             else:
-                condition_ = condition[j].expand(num_views,
-                                                 condition.size(1),
-                                                 condition.size(2),
-                                                 condition.size(3))
+                condition_dgcnn_ = {
+                'points': condition_dgcnn['points'][j].expand(num_views,
+                                                condition_dgcnn['points'].size(1),
+                                                condition_dgcnn['points'].size(2)),
+                'normals': condition_dgcnn['normals'][j].expand(num_views,
+                                                  condition_dgcnn['normals'].size(1),
+                                                  condition_dgcnn['normals'].size(2)),
+                }
+                condition_img_ = condition_img[j].expand(num_views,
+                                                 condition_img.size(1),
+                                                 condition_img.size(2),
+                                                 condition_img.size(3))
             #~~~\\\\\\\\\\
             saveidfake = str(j+1) + "." + str(epIt).rjust(6, '0')
             saveidcond = str(j+1) + "." + str(epIt).rjust(6, '0')
@@ -381,7 +410,7 @@ class Trainer(BaseTrainer):
             self.model_g.eval()
             with torch.no_grad():
                 img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
-                                        geom_repr, condition_)
+                                        geom_repr, condition_img_, condition_dgcnn_)
             save_image(img_fake.cpu(),
                        os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
 
