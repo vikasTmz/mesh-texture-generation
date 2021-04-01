@@ -4,7 +4,7 @@ data:
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: 'out/singleview/3dfuture_chair/overfit_dgcnn_localpe_2048samples'
+  out_dir: 'out/singleview/3dfuture_chair/overfit_dgcnn_localpe-surfnorm_2048samples'
   batch_size: 1
   model_selection_metric: loss_val
   model_selection_mode: minimize
@@ -24,7 +24,7 @@ model:
   decoder: DecoderPE_localGEO
   encoder: resnet18
   geometry_encoder: DGCNNresnet
-  local_geo: ORG #{GAUSS, ORG, SURFNORM, None}
+  local_geo: SURFNORM #{GAUSS, ORG, SURFNORM, None}
   decoder_kwargs:
     leaky: True
     resnet_leaky: False
@@ -40,7 +40,7 @@ generation:
   batch_size: 1
 test:
   model_file: model_best.pt
-  vis_dir: 'out/singleview/3dfuture_chair/eval_fix/overfit_dgcnn_localpe_2048samples'
+  vis_dir: 'out/singleview/3dfuture_chair/eval_fix/overfit_dgcnn_localpe-surfnorm_2048samples'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
