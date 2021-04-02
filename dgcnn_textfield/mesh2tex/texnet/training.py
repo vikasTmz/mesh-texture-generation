@@ -415,12 +415,12 @@ class Trainer(BaseTrainer):
                        os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
 
             # save condition images
-            if len(condition.size()) != 1:
-                save_image(condition[j].cpu(),
+            if len(condition_img_.size()) != 1:
+                save_image(condition_img_[j].cpu(),
                            os.path.join(self.vis_dir, 'condition_%s.png' % saveidcond))
             else:
                 np.savetxt(os.path.join(self.vis_dir, 'condition_%s.txt' % saveidcond), 
-                           condition_.cpu())
+                           condition_img_.cpu())
             #---#///
 
     def update_moving_average(self):

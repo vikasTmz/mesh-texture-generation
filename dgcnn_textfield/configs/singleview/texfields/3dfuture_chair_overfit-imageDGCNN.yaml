@@ -4,13 +4,13 @@ data:
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: 'out/singleview/3dfuture_chair/overfit_dgcnn_localpe-surfnorm_2048samples'
+  out_dir: 'out/singleview/3dfuture_chair/overfit_imagedgcnn-depthdgcnn_original_textfield_2048samples'
   batch_size: 1
   model_selection_metric: loss_val
   model_selection_mode: minimize
-  print_every: 100
+  print_every: 1000
   visualize_every: 1000
-  checkpoint_every: 5000
+  checkpoint_every: 10000
   validate_every: 5000
   backup_every: 10000
   moving_average_beta: 0
@@ -21,7 +21,7 @@ training:
   experiment: 'conditional'
   gradient_penalties_reg: 0.
 model:
-  decoder: DecoderPE
+  decoder: each_layer_c_larger
   encoder: imageDGCNN
   geometry_encoder: DGCNNresnet
   local_geo: None #{GAUSS, ORG, SURFNORM, None}
@@ -40,7 +40,7 @@ generation:
   batch_size: 1
 test:
   model_file: model_best.pt
-  vis_dir: 'out/singleview/3dfuture_chair/eval_fix/overfit_dgcnn_localpe-surfnorm_2048samples'
+  vis_dir: 'out/singleview/3dfuture_chair/eval_fix/overfit_imagedgcnn-depthdgcnn_original_textfield_2048samples'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

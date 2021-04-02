@@ -151,7 +151,8 @@ class TextureNetwork(nn.Module):
                 z = self.encode(condition_img)
             elif self.encoder_type == 'imageDGCNN':
                 z = self.encode(condition_dgcnn)
-            z = z.cuda()
+            z['global'] = z['global'].cuda()
+            z['local'] = z['local'].cuda()
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
         

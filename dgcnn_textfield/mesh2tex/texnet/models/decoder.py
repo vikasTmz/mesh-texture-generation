@@ -144,8 +144,10 @@ class DecoderEachLayerCLarger(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_out.weight)
 
-    def forward(self, p, geom_descr, z, **kwargs):
+    def forward(self, p, geom_descr, image_descr, **kwargs):
         c = geom_descr['global']
+        z = image_descr['global']
+
         batch_size, D, T = p.size()
         
 
