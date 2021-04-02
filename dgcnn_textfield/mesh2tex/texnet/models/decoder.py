@@ -146,12 +146,12 @@ class DecoderEachLayerCLarger(nn.Module):
 
     def forward(self, p, geom_descr, image_descr, **kwargs):
         c = geom_descr['global']
-        z = image_descr['global']
+        # z = image_descr['global']
 
         batch_size, D, T = p.size()
         
 
-        cz = torch.cat([c, z], dim=1)
+        cz = c# cz = torch.cat([c, z], dim=1)
         p = p.type(torch.float)
         net = self.conv_p(p)
         net = net + self.fc_cz_0(cz).unsqueeze(2)
@@ -237,33 +237,33 @@ class DecoderEachLayerCLargerLOCALGEO(nn.Module):
     def forward(self, p, geom_descr, image_descr):
         c = geom_descr['global']
         local_c = geom_descr['local']
-        z = image_descr['global']
-        local_z = image_descr['local']
-        if local_z == None:
-            """
-                This case is when the image encoder is used i.e 
-                when we don't have local features coming from DGCNN
-            """
-            local_z = torch.zeros_like(local_c)
+        # z = image_descr['global']
+        # local_z = image_descr['local']
+        # if local_z == None:
+        #     """
+        #         This case is when the image encoder is used i.e 
+        #         when we don't have local features coming from DGCNN
+        #     """
+        #     local_z = torch.zeros_like(local_c)
 
         batch_size, D, T = p.size()
 
-        cz = torch.cat([c, z], dim=1) # concat global features
+        cz = c#cz = torch.cat([c, z], dim=1) # concat global features
         net = self.conv_p(p)
 
-        net = net + self.fc_cz_0(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_0(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block0(net)
-        net = net + self.fc_cz_1(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_1(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block1(net)
-        net = net + self.fc_cz_2(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_2(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block2(net)
-        net = net + self.fc_cz_3(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_3(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block3(net)
-        net = net + self.fc_cz_4(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_4(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block4(net)
-        net = net + self.fc_cz_5(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_5(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block5(net)
-        net = net + self.fc_cz_6(cz).unsqueeze(2) + local_c + local_z
+        net = net + self.fc_cz_6(cz).unsqueeze(2) + local_c #+ local_z
         net = self.block6(net)
 
         out = self.conv_out(self.actvn(net))

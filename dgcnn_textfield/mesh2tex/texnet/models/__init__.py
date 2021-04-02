@@ -77,6 +77,12 @@ class TextureNetwork(nn.Module):
         """
 
         # Get Shape embeddings (global and local)
+        geometry['points'] = torch.cat([geometry['points'], condition_dgcnn['points']], dim=0)
+
+        geometry['normals'] = torch.cat([
+                                torch.cat([geometry['normals'], torch.zeros(batch_size, 1, N*M)], dim=1)
+                                torch.cat([condition_dgcnn['normals'], torch.ones(batch_size, 1, N*M)], dim=1)
+                                ], dim=0)
         geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":
@@ -147,12 +153,13 @@ class TextureNetwork(nn.Module):
 
 
         if self.encoder is not None:
-            if self.encoder_type == 'resnet18':
-                z = self.encode(condition_img)
-            elif self.encoder_type == 'imageDGCNN':
-                z = self.encode(condition_dgcnn)
-            z['global'] = z['global'].cuda()
-            z['local'] = z['local'].cuda()
+            # if self.encoder_type == 'resnet18':
+            #     z = self.encode(condition_img)
+            # elif self.encoder_type == 'imageDGCNN':
+            #     z = self.encode(condition_dgcnn)
+            # z['global'] = z['global'].cuda()
+            # z['local'] = z['local'].cuda()
+            z = {'global':None, 'local': None}
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
         
