@@ -91,6 +91,7 @@ class DecoderEachLayerCLarger(nn.Module):
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
         self.c_dim = c_dim
+        self.z_dim = z_dim
         self.eq_lr = eq_lr
         if not leaky:
             self.actvn = F.relu
@@ -146,12 +147,16 @@ class DecoderEachLayerCLarger(nn.Module):
 
     def forward(self, p, geom_descr, image_descr, **kwargs):
         c = geom_descr['global']
-        # z = image_descr['global']
+        z = image_descr['global']
 
         batch_size, D, T = p.size()
         
+        if self.z_dim == 0:
+            # did not use cond. encoder
+            cz = c
+        else:
+            cz = torch.cat([c, z], dim=1) # concat global features
 
-        cz = c# cz = torch.cat([c, z], dim=1)
         p = p.type(torch.float)
         net = self.conv_p(p)
         net = net + self.fc_cz_0(cz).unsqueeze(2)
@@ -181,6 +186,7 @@ class DecoderEachLayerCLargerLOCALGEO(nn.Module):
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
         self.c_dim = c_dim
+        self.z_dim = z_dim
         self.eq_lr = eq_lr
         if not leaky:
             self.actvn = F.relu
@@ -237,33 +243,45 @@ class DecoderEachLayerCLargerLOCALGEO(nn.Module):
     def forward(self, p, geom_descr, image_descr):
         c = geom_descr['global']
         local_c = geom_descr['local']
-        # z = image_descr['global']
-        # local_z = image_descr['local']
-        # if local_z == None:
-        #     """
-        #         This case is when the image encoder is used i.e 
-        #         when we don't have local features coming from DGCNN
-        #     """
-        #     local_z = torch.zeros_like(local_c)
+        z = image_descr['global']
+        local_z = image_descr['local']
+        if local_z == None:
+            """
+                This is called in two cases:
+                    (1) the image encoder (resnet18) is used i.e 
+                        when we don't have local features coming from DGCNN
+
+                    (2) When we are using combined pointclouds, combined
+                        local and global codes are stored in geom_descr i.e
+                        c and local_c
+            """
+            local_z = torch.zeros_like(local_c)
 
         batch_size, D, T = p.size()
 
-        cz = c#cz = torch.cat([c, z], dim=1) # concat global features
-        net = self.conv_p(p)
+        if self.z_dim == 0:
+            # did not use cond. encoder
+            cz = c
+        else:
+            cz = torch.cat([c, z], dim=1) # concat global features
 
-        net = net + self.fc_cz_0(cz).unsqueeze(2) + local_c #+ local_z
+        # Naive Feature Modulation
+        local_code = local_z + local_c
+
+        net = self.conv_p(p)
+        net = net + self.fc_cz_0(cz).unsqueeze(2) + local_code
         net = self.block0(net)
-        net = net + self.fc_cz_1(cz).unsqueeze(2) + local_c #+ local_z
+        net = net + self.fc_cz_1(cz).unsqueeze(2) + local_code
         net = self.block1(net)
-        net = net + self.fc_cz_2(cz).unsqueeze(2) + local_c #+ local_z
+        net = net + self.fc_cz_2(cz).unsqueeze(2) + local_code
         net = self.block2(net)
-        net = net + self.fc_cz_3(cz).unsqueeze(2) + local_c #+ local_z
+        net = net + self.fc_cz_3(cz).unsqueeze(2) + local_code
         net = self.block3(net)
-        net = net + self.fc_cz_4(cz).unsqueeze(2) + local_c #+ local_z
+        net = net + self.fc_cz_4(cz).unsqueeze(2) + local_code
         net = self.block4(net)
-        net = net + self.fc_cz_5(cz).unsqueeze(2) + local_c #+ local_z
+        net = net + self.fc_cz_5(cz).unsqueeze(2) + local_code
         net = self.block5(net)
-        net = net + self.fc_cz_6(cz).unsqueeze(2) + local_c #+ local_z
+        net = net + self.fc_cz_6(cz).unsqueeze(2) + local_code
         net = self.block6(net)
 
         out = self.conv_out(self.actvn(net))
@@ -279,6 +297,7 @@ class DecoderPE(nn.Module):
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
         self.c_dim = c_dim
+        self.z_dim = z_dim
         self.eq_lr = eq_lr
         if not leaky:
             self.actvn = F.relu
@@ -348,8 +367,12 @@ class DecoderPE(nn.Module):
 
         batch_size, D, T = p.size()
 
-        cz = torch.cat([c, z], dim=1)
-        
+        if self.z_dim == 0:
+            # did not use cond. encoder
+            cz = c
+        else:
+            cz = torch.cat([c, z], dim=1) # concat global features
+
         #!~!\\\
         osize = p.shape
         pts_flat = p.permute(2,0,1)
@@ -397,6 +420,7 @@ class DecoderPELOCALGEO(nn.Module):
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
         self.c_dim = c_dim
+        self.z_dim = z_dim
         self.eq_lr = eq_lr
         if not leaky:
             self.actvn = F.relu
@@ -468,15 +492,23 @@ class DecoderPELOCALGEO(nn.Module):
         local_z = image_descr['local']
         if local_z == None:
             """
-                This case is when the image encoder is used i.e 
-                when we don't have local features coming from DGCNN
+                This is called in two cases:
+                    (1) the image encoder (resnet18) is used i.e 
+                        when we don't have local features coming from DGCNN
+
+                    (2) When we are using combined pointclouds, combined
+                        local and global codes are stored in geom_descr i.e
+                        c and local_c
             """
             local_z = torch.zeros_like(local_c)
 
         batch_size, D, T = p.size()
 
-        cz = torch.cat([c, z], dim=1) # concat global features
-        
+        if self.z_dim == 0:
+            # did not use cond. encoder
+            cz = c
+        else:
+            cz = torch.cat([c, z], dim=1) # concat global features        
         
         #!~!\\\
         osize = p.shape

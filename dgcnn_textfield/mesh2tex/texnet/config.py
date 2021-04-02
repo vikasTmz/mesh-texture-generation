@@ -28,13 +28,22 @@ def get_models(cfg, dataset=None, device=None):
     c_dim = cfg['model']['c_dim']
     white_bg = cfg['model']['white_bg']
     local_geo = cfg['model']['local_geo']
+    input_dim = cfg['model']['input_dim']
+    combined = cfg['model']['combined']
+
     # Create generator
+    # If we are combining pointcloud, we don't want to use the conditional encoder
+    # This assert statement is to ensure the config is set correctly
+    if (combined == True and z_dim == 0) or (combined == False and z_dim > 0):
+        pass
+    else:
+        raise Exception('Incorrect config.yaml file: this combination doesnt work!')
 
     if encoder == "idx":
         encoder = nn.Embedding(len(dataset), c_dim)
     elif encoder is not None:
         encoder = models.encoder_dict[encoder](
-            c_dim=c_dim, **encoder_kwargs
+            c_dim=c_dim, dim=input_dim, **encoder_kwargs
         ).to(device)
 
     decoder = models.decoder_dict[decoder](
@@ -42,7 +51,7 @@ def get_models(cfg, dataset=None, device=None):
     ).to(device)
 
     geometry_encoder = geometry.encoder_dict[geometry_encoder](
-        c_dim=c_dim, **geometry_encoder_kwargs
+        c_dim=c_dim, dim=input_dim, **geometry_encoder_kwargs
     ).to(device)
 
     if vae_encoder is not None:
@@ -53,8 +62,8 @@ def get_models(cfg, dataset=None, device=None):
     p0_z = get_prior_z(cfg, device)
 
     generator = models.TextureNetwork(
-        decoder, geometry_encoder, encoder, vae_encoder, 
-        p0_z, white_bg, local_geo, cfg['model']['encoder']
+        decoder, geometry_encoder, encoder, vae_encoder, p0_z,
+        white_bg, local_geo, cfg['model']['encoder'], combined
     )
 
     # Create discriminator

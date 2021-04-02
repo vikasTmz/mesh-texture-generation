@@ -354,7 +354,7 @@ class DGCNN(nn.Module):
         return geom_descr
 
 class DGCNNResnetConv(nn.Module):
-    def __init__(self, c_dim=128, dim=6, hidden_dim=128):
+    def __init__(self, c_dim=128, dim=12, hidden_dim=128):
         super(DGCNNResnetConv, self).__init__()
         
         dropout = 0.5
@@ -372,7 +372,7 @@ class DGCNNResnetConv(nn.Module):
         # self.conv1 = nn.Sequential(nn.Conv2d(12, 64, kernel_size=1, bias=False),
         #                            self.bn1,
         #                            nn.LeakyReLU(negative_slope=0.2))
-        self.block_1 = ResnetBlockConv2d(12, 64, 
+        self.block_1 = ResnetBlockConv2d(dim, 64, 
             kernel_size=1, is_bias=False, actvn=lambda x: F.leaky_relu(x, 0.2))
         self.block_2 = ResnetBlockConv2d(64*2, 64, 
             kernel_size=1, is_bias=False, actvn=lambda x: F.leaky_relu(x, 0.2))

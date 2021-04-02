@@ -32,7 +32,7 @@ vae_encoder_dict = {
 class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
                  vae_encoder=None, p0_z=None, white_bg=False, 
-                 local_geo=None, encoder_type=None):
+                 local_geo=None, encoder_type=None, combined=False):
         super().__init__()
         
         if p0_z is None:
@@ -46,6 +46,7 @@ class TextureNetwork(nn.Module):
         self.white_bg = white_bg
         self.local_geo = local_geo
         self.encoder_type = encoder_type
+        self.combined = combined
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition_img=None, condition_dgcnn=None, z=None, sample=True):
@@ -66,6 +67,7 @@ class TextureNetwork(nn.Module):
             img (torch.FloatTensor): tensor of size B x 3 x N x M representing
                 output image
         """
+
         batch_size, _, N, M = mask.size()
 
         """
@@ -77,12 +79,17 @@ class TextureNetwork(nn.Module):
         """
 
         # Get Shape embeddings (global and local)
-        geometry['points'] = torch.cat([geometry['points'], condition_dgcnn['points']], dim=0)
+        if self.combined:
+            """
+                If we are combining the 2 pointclouds, concat the conditional pointclouds (and colors)
+                to the geometery pointcloud (and normals)
+            """
+            geometry['points'] = torch.cat([geometry['points'], condition_dgcnn['points']], dim=2)
+            geometry['normals'] = torch.cat([
+                                    torch.cat([geometry['normals'], torch.zeros(batch_size, 1, 2048).cuda()], dim=1),
+                                    torch.cat([condition_dgcnn['normals'], torch.ones(batch_size, 1, 2048).cuda()], dim=1)
+                                    ], dim=2)
 
-        geometry['normals'] = torch.cat([
-                                torch.cat([geometry['normals'], torch.zeros(batch_size, 1, N*M)], dim=1)
-                                torch.cat([condition_dgcnn['normals'], torch.ones(batch_size, 1, N*M)], dim=1)
-                                ], dim=0)
         geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":
@@ -146,24 +153,30 @@ class TextureNetwork(nn.Module):
             """
                 Use precomputed surface normals of NOCS pointcloud and get local
                 embedding by running DGCNN again
+                NOTE: This exceeds memory
             """
             nocs_geometry = {'points':nocs_points, 'normals':nocs_normals}
             nocs_geom_descr = self.encode_geometry(nocs_geometry)
             geom_descr['local'] = nocs_geom_descr['local']
 
-
+        # initialize
+        z = {'global':None, 'local': None}
         if self.encoder is not None:
-            # if self.encoder_type == 'resnet18':
-            #     z = self.encode(condition_img)
-            # elif self.encoder_type == 'imageDGCNN':
-            #     z = self.encode(condition_dgcnn)
-            # z['global'] = z['global'].cuda()
-            # z['local'] = z['local'].cuda()
-            z = {'global':None, 'local': None}
+            if combined == False:
+                '''
+                    If we are not combining the 2 pointclouds, then we have to
+                    use the cond. encoder (either image or DGCNN)
+                '''
+                if self.encoder_type == 'resnet18':
+                    z = self.encode(condition_img)
+                elif self.encoder_type == 'imageDGCNN':
+                    z = self.encode(condition_dgcnn)
+                z['global'] = z['global'].cuda()
+                z['local'] = z['local'].cuda()
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
-        
-        x = self.decode(nocs_points, geom_descr, z) # ToDo: Modify this
+
+        x = self.decode(nocs_points, geom_descr, z)
         x = x.view(batch_size, 3, N, M)
 
         if self.white_bg is False:

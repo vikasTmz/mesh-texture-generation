@@ -34,6 +34,8 @@ model:
   discriminator_kwargs: {}
   z_dim: 512
   c_dim: 512
+  input_dim: 12
+  combined: False
   white_bg: False
   model_url:
 generation:

@@ -48,6 +48,6 @@ def normalize_imagenet(x):
     return x
 
 class DGCNNImageResnetConv(DGCNNResnetConv):
-  def __init__(self, c_dim=128, dim=6, hidden_dim=128):
+  def __init__(self, c_dim=128, dim=12, hidden_dim=128):
     super().__init__() 
 
