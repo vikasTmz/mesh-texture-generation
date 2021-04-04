@@ -162,7 +162,7 @@ class TextureNetwork(nn.Module):
         # initialize
         z = {'global':None, 'local': None}
         if self.encoder is not None:
-            if combined == False:
+            if self.combined == False:
                 '''
                     If we are not combining the 2 pointclouds, then we have to
                     use the cond. encoder (either image or DGCNN)
@@ -171,8 +171,8 @@ class TextureNetwork(nn.Module):
                     z = self.encode(condition_img)
                 elif self.encoder_type == 'imageDGCNN':
                     z = self.encode(condition_dgcnn)
+                    z['local'] = z['local'].cuda()
                 z['global'] = z['global'].cuda()
-                z['local'] = z['local'].cuda()
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
 

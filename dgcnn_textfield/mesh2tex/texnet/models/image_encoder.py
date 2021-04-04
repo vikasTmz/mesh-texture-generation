@@ -7,7 +7,7 @@ from mesh2tex.geometry.pointnet import DGCNNResnetConv
 class Resnet18(nn.Module):
     ''' ResNet-18 conditioning network.
     '''
-    def __init__(self, c_dim=128, normalize=True, use_linear=True):
+    def __init__(self, c_dim=128, dim=6, normalize=True, use_linear=True):
         ''' Initialization.
 
         Args:
