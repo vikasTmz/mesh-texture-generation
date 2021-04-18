@@ -406,9 +406,14 @@ class NOCSTextureField(Field):
             normals = normals[:,:,:3]
 
         # Converts NOCS Map to pointcloud with color values being the surface normals
-        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=True)
-        # Same step but to get pc -> texture mapping
-        _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=True)
+        if self.transform_nocs is not None:
+            remove_background = True
+        else:
+            remove_background = False
+
+        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=remove_background)
+        # HACK: Same step but to get pc -> texture mapping
+        _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=remove_background)
 
         if texture.dtype == np.uint8:
             texture = texture.astype(np.float32) / 255

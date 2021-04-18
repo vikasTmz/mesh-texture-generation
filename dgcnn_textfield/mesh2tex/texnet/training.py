@@ -320,9 +320,15 @@ class Trainer(BaseTrainer):
         with torch.no_grad():
             img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                                 condition_img, condition_dgcnn)
+
+        batch_size, _, N, M = mask.size()
+        img_fake = img_fake.view(batch_size, 3, N, M)
+        img_real = img_real.view(batch_size, 3, N, M)
+        x_bg = torch.zeros_like(img_fake) # ToDo
+        img_fake = (mask * img_fake) + (1 - mask) * x_bg
+        img_real = (mask * img_real) + (1 - mask) * x_bg
         
         # Derive metrics
-        print("IMAGE FAKE SIZE == ", img_fake.size())
         loss_val = self.compute_loss(img_fake, img_real)
         ssim, l1 = SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = feature_l1.calculate_feature_l1_given_tensors(
