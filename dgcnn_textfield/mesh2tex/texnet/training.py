@@ -322,6 +322,7 @@ class Trainer(BaseTrainer):
                                 condition_img, condition_dgcnn)
         
         # Derive metrics
+        print("IMAGE FAKE SIZE == ", img_fake.size())
         loss_val = self.compute_loss(img_fake, img_real)
         ssim, l1 = SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = feature_l1.calculate_feature_l1_given_tensors(
@@ -415,8 +416,8 @@ class Trainer(BaseTrainer):
             '''
                 From __init__.py forward() pass
             '''
-            _, N, M = mask_.size()
-            img_fake = img_fake.view(3, N, M)
+            bs, _, N, M = mask_.size()
+            img_fake = img_fake.view(bs, 3, N, M)
             x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
             img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
 
