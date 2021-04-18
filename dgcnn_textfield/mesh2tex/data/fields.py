@@ -405,6 +405,11 @@ class NOCSTextureField(Field):
         if normals.shape[2] == 4:
             normals = normals[:,:,:3]
 
+        # Converts NOCS Map to pointcloud with color values being the surface normals
+        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=True)
+        # Same step but to get pc -> texture mapping
+        _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=True)
+
         if texture.dtype == np.uint8:
             texture = texture.astype(np.float32) / 255
         else:
@@ -413,15 +418,13 @@ class NOCSTextureField(Field):
         if self.transform_texture is not None:
             texture = self.transform_texture(texture)
 
-        # Converts NOCS Map to pointcloud with color values being the surface normals
-        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=True)
-
         mask = (texture != [0,0,0]).astype("float")
         texture = texture.transpose(2, 0, 1)
         mask = mask.transpose(2, 0, 1)
         #transpose NOCS PC
         nocs_pc = nocs.Points.transpose(1, 0)
         nocs_normals = nocs.Colors.transpose(1, 0)
+        nocs_texture = _nocs.Colors.transpose(1, 0)
 
         # Ignore: Values in the image are from range [0...255], thus dividing by 255.
         #nocs_pc /= 255
@@ -429,13 +432,14 @@ class NOCSTextureField(Field):
 
         #transpose NOCS PC
         temp_data = {None: nocs_pc,
-                    'normals': nocs_normals}
+                    'normals': nocs_normals,
+                    'texture': nocs_texture}
 
         if self.transform_nocs is not None:
             temp_data = self.transform_nocs(temp_data)
 
         data = {
-            'img': texture,
+            'img': temp['texture'],
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals']

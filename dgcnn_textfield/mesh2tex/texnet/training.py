@@ -411,6 +411,15 @@ class Trainer(BaseTrainer):
             with torch.no_grad():
                 img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
                                         geom_repr, condition_img_, condition_dgcnn_)
+
+            '''
+                From __init__.py forward() pass
+            '''
+            _, N, M = mask_.size()
+            img_fake = img_fake.view(3, N, M)
+            x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
+            img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
+
             save_image(img_fake.cpu(),
                        os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
 

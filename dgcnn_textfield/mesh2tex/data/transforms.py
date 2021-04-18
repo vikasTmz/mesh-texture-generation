@@ -24,11 +24,15 @@ class SubsamplePointcloud(object):
         data_out = data.copy()
         points = data[None]
         normals = data['normals']
+        if 'texture' in data:
+            texture = data['texture']
 
         # np.random.seed(self.N)
         indices = np.random.randint(points.shape[1], size=self.N)
         data_out[None] = points[:, indices]
         data_out['normals'] = normals[:, indices]
+        if 'texture' in data:
+            data_out['texture'] = texture[:, indices]
 
         return data_out
 

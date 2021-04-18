@@ -155,6 +155,8 @@ class TextureNetwork(nn.Module):
                 embedding by running DGCNN again
                 NOTE: This exceeds memory
             """
+            # ToDo -> with torch.no_grad(): should we disable gradient calculation
+            # for this part?  and set requires_grad=True for nocs_geom_descr['local']
             nocs_geometry = {'points':nocs_points, 'normals':nocs_normals}
             nocs_geom_descr = self.encode_geometry(nocs_geometry)
             geom_descr['local'] = nocs_geom_descr['local']
@@ -177,6 +179,9 @@ class TextureNetwork(nn.Module):
             z = self.get_z_from_prior((batch_size,), sample=sample)
 
         x = self.decode(nocs_points, geom_descr, z)
+        '''
+        As we are subsampling now, we can't transform it to an image,
+        this is now done in the visualization side
         x = x.view(batch_size, 3, N, M)
 
         if self.white_bg is False:
@@ -186,8 +191,8 @@ class TextureNetwork(nn.Module):
 
         # removed .permute(0, 1, 3, 2) : this was originally applied in depth_map_to_3d
         img = (mask * x) + (1 - mask) * x_bg
-
-        return img
+        '''
+        return x
 
     def load_mesh2facecenter(in_path):
         mesh = trimesh.load(in_path, process=False)
