@@ -439,7 +439,7 @@ class NOCSTextureField(Field):
             temp_data = self.transform_nocs(temp_data)
 
         data = {
-            'img': temp['texture'],
+            'img': temp_data['texture'],
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals']
