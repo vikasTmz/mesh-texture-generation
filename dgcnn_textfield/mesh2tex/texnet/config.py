@@ -102,6 +102,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     path_shapes = cfg['data']['path_shapes']
     img_size = cfg['data']['img_size']
     pc_subsampling = cfg['training']['pc_subsampling']
+    texfield_subsampling = cfg['training']['texfield_subsampling']
     pcl_knn = cfg['data']['pcl_knn']
     
     # Fields
@@ -119,15 +120,18 @@ def get_dataset(mode, cfg, input_sampling=True):
     # ])
 
     pcl_transform = [data.SubsamplePointcloud(pc_subsampling)]
+    texfield_transform = [data.SubsamplePointcloud(texfield_subsampling)]
+
     # if pcl_knn is not None:
         # pcl_transform += [data.ComputeKNNPointcloud(pcl_knn)]
 
     pcl_transform = transforms.Compose(pcl_transform)
+    texfield_transform = transforms.Compose(texfield_transform)
 
     if mode == 'train':
         fields = {
             '2d': data.NOCSTextureField(
-                'image', transform_img, 'png',
+                'image', transform_img, texfield_transform,'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
@@ -138,7 +142,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'val_eval':
         fields = {
             '2d': data.NOCSTextureField(
-                'image', transform_img, 'png',
+                'image', transform_img, texfield_transform, 'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 

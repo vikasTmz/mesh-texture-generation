@@ -353,10 +353,6 @@ class DepthImageField(Field):
         # TODO: check camera
         return complete
 
-# NOCS B field
-# data.DepthImageField(
-                # 'image', 'depth', transform_img, transform_depth, 'png',
-                # 'exr', with_camera=True, random_view=True)
 class NOCSTextureField(Field):
     """
         Loads data that will be fed to TextureField: this will replace the need
@@ -364,11 +360,12 @@ class NOCSTextureField(Field):
 
         Data: NOCS Map -> NOCS PC, Normal Map -> NOCS Normals, Texture Map
     """
-    def __init__(self, folder_name, transform_texture=None,
+    def __init__(self, folder_name, transform_texture=None, transform_nocs=None,
                  extension_texture='png', extension_nocs='png', random_view=True,
                  imageio_kwargs=dict()):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
+        self.transform_nocs = transform_nocs
         self.extension_texture = extension_texture
         self.extension_nocs = extension_nocs
         self.random_view = random_view
@@ -417,7 +414,7 @@ class NOCSTextureField(Field):
             texture = self.transform_texture(texture)
 
         # Converts NOCS Map to pointcloud with color values being the surface normals
-        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+        nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=True)
 
         mask = (texture != [0,0,0]).astype("float")
         texture = texture.transpose(2, 0, 1)
@@ -430,11 +427,18 @@ class NOCSTextureField(Field):
         #nocs_pc /= 255
         #nocs_normals /= 255
 
+        #transpose NOCS PC
+        temp_data = {None: nocs_pc,
+                    'normals': nocs_normals}
+
+        if self.transform_nocs is not None:
+            temp_data = self.transform_nocs(temp_data)
+
         data = {
             'img': texture,
             'mask': mask,
-            'nocs_points': nocs_pc,
-            'nocs_normals': nocs_normals
+            'nocs_points': temp_data[None],
+            'nocs_normals': temp_data['normals']
             }
 
         return data
@@ -468,8 +472,11 @@ class NOCSTextureVisualizeField(Field):
         mask_all = []
         nocs_all = []
         normal_all = []
+        _ids = [i for i in range(len(files_texture))]
+        random.shuffle(_ids)
+        _ids = _ids[0:2]
 
-        for i in range(len(files_texture)):
+        for i in _ids:
             filename_texture = files_texture[i]
             filename_nocs = files_nocs[i]
             filename_normal = files_normal[i]

@@ -348,7 +348,7 @@ class Trainer(BaseTrainer):
         # determine constants
         batch_size = img_real.size(0)
         num_views = img_real.size(1)
-        assert(num_views == 5)
+        # assert(num_views == 5)
 
         mesh_points = mesh_repr['points']
         mesh_normals = mesh_repr['normals']
