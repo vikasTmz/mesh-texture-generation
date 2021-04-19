@@ -361,8 +361,7 @@ class Trainer(BaseTrainer):
         mesh_normals = mesh_repr['normals']
 
         # batch loop
-        for j in range(batch_size):
-
+        for j in range(mesh_points.size(0)): #batch_size):
             # Gather input information on shape, ncos and condition
             geom_repr = {
                 'points': mesh_points[j].expand(num_views,
