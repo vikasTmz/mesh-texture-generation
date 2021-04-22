@@ -123,19 +123,30 @@ class Generator3D(object):
 
         '''
 
-        # Extract depth, gt, camera info, shape pc and condition
-        depth = batch['2d.depth']
-        img_real = batch['2d.img']
-        cam_K = batch['2d.camera_mat']
-        cam_W = batch['2d.world_mat']
+        # Get data
+        nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
+        nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
+        img_real = batch['2d.img'].to(self.device)
+        mask = batch['2d.mask'].to(self.device)
+        
+        condition_img = batch['condition.img'].to(self.device)
+        condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
+                            'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
+
         mesh_repr = geometry.get_representation(batch, self.device)
         mesh_points = mesh_repr['points']
         mesh_normals = mesh_repr['normals']        
-        condition = batch['condition']
+
+        # depth = batch['2d.depth']
+        # img_real = batch['2d.img']
+        # cam_K = batch['2d.camera_mat']
+        # cam_W = batch['2d.world_mat']
+
+        # condition = batch['condition']
 
         # Determine constants and check
-        batch_size = depth.size(0)
-        num_views = depth.size(1)
+        batch_size = img_real.size(0)
+        num_views = img_real.size(1)
 
         # Define Output folders
         out_dir_real = out_dir + "/real/"
@@ -167,26 +178,56 @@ class Generator3D(object):
                         mesh_normals.size(2)),
                 }
 
-                depth_ = depth[j][lower:upper].to(self.device)
+                nocs_points_ = nocs_points[j][lower:upper].to(self.device)
+                nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
                 img_real_ = img_real[j][lower:upper]
-                if len(condition.size()) == 1:
-                    condition_ = condition[j:j+1].expand(
-                                viewbatchsize)
+                mask_ = mask[j][lower:upper]
+
+                if len(condition_img.size()) == 1:
+                    condition_dgcnn_ = {
+                    'points': condition_dgcnn['points'][j:j+1].expand(viewbatchsize,
+                                                    condition_dgcnn['points'].size(1),
+                                                    condition_dgcnn['points'].size(2)),
+                    'normals': condition_dgcnn['normals'][j:j+1].expand(viewbatchsize,
+                                                      condition_dgcnn['normals'].size(1),
+                                                      condition_dgcnn['normals'].size(2)),
+                    }
+                    condition_img_ = condition_img[j:j+1].expand(viewbatchsize)
+                    # condition_ = condition[j:j+1].expand(viewbatchsize)
                 else:
-                    condition_ = condition[j:j+1][:4].expand(
-                        viewbatchsize, condition.size(1),
-                        condition.size(2), condition.size(3)).to(self.device)
-                cam_K_ = cam_K[j][lower:upper].to(self.device)
-                cam_W_ = cam_W[j][lower:upper].to(self.device)
+                    # condition_ = condition[j:j+1][:4].expand(
+                    #     viewbatchsize, condition.size(1),
+                    #     condition.size(2), condition.size(3)).to(self.device)
+                    condition_dgcnn_ = {
+                    'points': condition_dgcnn['points'][j:j+1][:4].expand(viewbatchsize,
+                                                    condition_dgcnn['points'].size(1),
+                                                    condition_dgcnn['points'].size(2)),
+                    'normals': condition_dgcnn['normals'][j:j+1][:4].expand(viewbatchsize,
+                                                      condition_dgcnn['normals'].size(1),
+                                                      condition_dgcnn['normals'].size(2)),
+                    }
+                    condition_img_ = condition_img[j:j+1][:4].expand(viewbatchsize,
+                                                     condition_img.size(1),
+                                                     condition_img.size(2),
+                                                     condition_img.size(3)).to(self.device)
 
                 # Generate images and save
                 self.model.eval()
                 with torch.no_grad():
-                    img_fake = self.model(depth_, cam_K_, cam_W_,
-                                          geom_repr, condition_)
-                if len(condition.size()) != 1:
+                    img_fake = self.model(nocs_points_, nocs_normals_, mask_,
+                                        geom_repr, condition_img_, condition_dgcnn_)
+
+                '''
+                    From __init__.py forward() pass
+                '''
+                bs, _, N, M = mask_.size()
+                img_fake = img_fake.view(bs, 3, N, M)
+                x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
+                img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
+
+                if len(condition_img.size()) != 1:
                     save_image(
-                        condition[j].cpu(),
+                        condition_img[j].cpu(),
                         os.path.join(out_dir_condition,
                                      '%s.png' % (model_names[j])))
 
