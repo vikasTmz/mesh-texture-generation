@@ -107,7 +107,6 @@ class TextureNetwork(nn.Module):
                                             ], dim=1)
                                     ], dim=2)
 
-        print("Geom dim = ", geometry['points'].size())
         geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":

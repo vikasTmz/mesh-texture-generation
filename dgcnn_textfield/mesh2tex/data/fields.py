@@ -443,7 +443,6 @@ class NOCSTextureField(Field):
                     'texture': nocs_texture}
 
         if self.transform_nocs is not None:
-            print("Sampling pointcloud for TextureField input")
             temp_data = self.transform_nocs(temp_data)
 
         data = {
