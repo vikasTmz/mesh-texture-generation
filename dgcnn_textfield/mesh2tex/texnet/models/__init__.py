@@ -107,7 +107,7 @@ class TextureNetwork(nn.Module):
                                             ], dim=1)
                                     ], dim=2)
 
-
+        print("Geom dim = ", geometry['points'].size())
         geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":
@@ -182,9 +182,7 @@ class TextureNetwork(nn.Module):
             """
                 This is when query points are fed to combined DGCNN
             """
-            print(geom_descr['local'].size())
             geom_descr['local'] = geom_descr['local'][:,:,self.pc_subsampling * 2 :]
-            print(geom_descr['local'].size())
 
         # initialize
         z = {'global':None, 'local': None}
