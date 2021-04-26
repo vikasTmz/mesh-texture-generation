@@ -431,7 +431,7 @@ class Trainer(BaseTrainer):
 
             # save condition images
             if len(condition_img_.size()) != 1:
-                save_image(condition_img_[j].cpu(),
+                save_image(condition_img_.cpu(),
                            os.path.join(self.vis_dir, 'condition_%s.png' % saveidcond))
             else:
                 np.savetxt(os.path.join(self.vis_dir, 'condition_%s.txt' % saveidcond), 
