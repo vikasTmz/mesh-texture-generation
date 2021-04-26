@@ -33,7 +33,7 @@ class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
                  vae_encoder=None, p0_z=None, white_bg=False, 
                  local_geo=None, encoder_type=None, combined=False,
-                 pc_subsampling, texfield_subsampling):
+                 pc_subsampling=None, texfield_subsampling=None):
         super().__init__()
         
         if p0_z is None:
@@ -103,7 +103,7 @@ class TextureNetwork(nn.Module):
                                             ], dim=1),
                                     torch.cat([
                                                 nocs_normals, # query normals
-                                                torch.ones(batch_size, 1, self.texfield_subsampling).cuda()
+                                                torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
                                             ], dim=1)
                                     ], dim=2)
 
@@ -182,6 +182,8 @@ class TextureNetwork(nn.Module):
             """
                 This is when query points are fed to combined DGCNN
             """
+            print(geom_descr['local'].size())
+            geom_descr['local'] = geom_descr['local'][:,:,self.pc_subsampling * 2 :]
             print(geom_descr['local'].size())
 
         # initialize

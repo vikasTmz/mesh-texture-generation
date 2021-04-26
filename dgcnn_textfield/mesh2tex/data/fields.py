@@ -484,7 +484,7 @@ class NOCSTextureVisualizeField(Field):
         normal_all = []
         # _ids = [i for i in range(len(files_texture))]
         # random.shuffle(_ids)
-        _ids = [0,2]
+        _ids = [2]
 
         for i in _ids:
             filename_texture = files_texture[i]
