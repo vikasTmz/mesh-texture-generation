@@ -25,7 +25,7 @@ model:
   decoder: each_layer_c_larger_localGEO
   encoder: #{resnet18, imageDGCNN, or leave empty}
   geometry_encoder: DGCNNresnet
-  local_geo: ORG #{GAUSS, ORG, SURFNORM, None}
+  local_geo: SINGLE_PASS #{GAUSS, ORG, SURFNORM, None, SINGLE_PASS}
   decoder_kwargs:
     leaky: True
     resnet_leaky: False

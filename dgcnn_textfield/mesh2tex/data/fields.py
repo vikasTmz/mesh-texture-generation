@@ -421,6 +421,7 @@ class NOCSTextureField(Field):
             texture = texture.astype(np.float32)
 
         if self.transform_texture is not None:
+            print("Sampling pointcloud for TextureField input")
             texture = self.transform_texture(texture)
 
         mask = (texture != [0,0,0]).astype("float")
@@ -481,9 +482,9 @@ class NOCSTextureVisualizeField(Field):
         mask_all = []
         nocs_all = []
         normal_all = []
-        _ids = [i for i in range(len(files_texture))]
-        random.shuffle(_ids)
-        _ids = _ids[0:2]
+        # _ids = [i for i in range(len(files_texture))]
+        # random.shuffle(_ids)
+        _ids = [0,2]
 
         for i in _ids:
             filename_texture = files_texture[i]

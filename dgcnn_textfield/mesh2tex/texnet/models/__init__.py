@@ -32,7 +32,8 @@ vae_encoder_dict = {
 class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
                  vae_encoder=None, p0_z=None, white_bg=False, 
-                 local_geo=None, encoder_type=None, combined=False):
+                 local_geo=None, encoder_type=None, combined=False,
+                 pc_subsampling, texfield_subsampling):
         super().__init__()
         
         if p0_z is None:
@@ -47,6 +48,8 @@ class TextureNetwork(nn.Module):
         self.local_geo = local_geo
         self.encoder_type = encoder_type
         self.combined = combined
+        self.pc_subsampling = pc_subsampling
+        self.texfield_subsampling = texfield_subsampling
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition_img=None, condition_dgcnn=None, z=None, sample=True):
@@ -81,14 +84,29 @@ class TextureNetwork(nn.Module):
         # Get Shape embeddings (global and local)
         if self.combined:
             """
-                If we are combining the 2 pointclouds, concat the conditional pointclouds (and colors)
+                If we are combining the 2 pointclouds + query, concat the conditional pointclouds (and colors)
                 to the geometery pointcloud (and normals)
             """
-            geometry['points'] = torch.cat([geometry['points'], condition_dgcnn['points']], dim=2)
+            geometry['points'] = torch.cat([
+                                                geometry['points'],
+                                                condition_dgcnn['points'],
+                                                nocs_points # query points
+                                            ], dim=2)
             geometry['normals'] = torch.cat([
-                                    torch.cat([geometry['normals'], torch.zeros(batch_size, 1, 2048).cuda()], dim=1),
-                                    torch.cat([condition_dgcnn['normals'], torch.ones(batch_size, 1, 2048).cuda()], dim=1)
+                                    torch.cat([
+                                                geometry['normals'], 
+                                                torch.zeros(batch_size, 1, self.pc_subsampling).cuda()
+                                            ], dim=1),
+                                    torch.cat([
+                                                condition_dgcnn['normals'], # this is actually colors
+                                                torch.ones(batch_size, 1, self.pc_subsampling).cuda()
+                                            ], dim=1),
+                                    torch.cat([
+                                                nocs_normals, # query normals
+                                                torch.ones(batch_size, 1, self.texfield_subsampling).cuda()
+                                            ], dim=1)
                                     ], dim=2)
+
 
         geom_descr = self.encode_geometry(geometry)
 
@@ -153,13 +171,18 @@ class TextureNetwork(nn.Module):
             """
                 Use precomputed surface normals of NOCS pointcloud and get local
                 embedding by running DGCNN again
-                NOTE: This exceeds memory
             """
             # ToDo -> with torch.no_grad(): should we disable gradient calculation
             # for this part?  and set requires_grad=True for nocs_geom_descr['local']
             nocs_geometry = {'points':nocs_points, 'normals':nocs_normals}
             nocs_geom_descr = self.encode_geometry(nocs_geometry)
             geom_descr['local'] = nocs_geom_descr['local']
+
+        elif self.local_geo == "SINGLE_PASS":
+            """
+                This is when query points are fed to combined DGCNN
+            """
+            print(geom_descr['local'].size())
 
         # initialize
         z = {'global':None, 'local': None}

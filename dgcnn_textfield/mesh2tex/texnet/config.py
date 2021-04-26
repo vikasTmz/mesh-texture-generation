@@ -31,6 +31,9 @@ def get_models(cfg, dataset=None, device=None):
     input_dim = cfg['model']['input_dim']
     combined = cfg['model']['combined']
 
+    pc_subsampling = cfg['training']['pc_subsampling']
+    texfield_subsampling = cfg['training']['texfield_subsampling']
+
     # Create generator
     # If we are combining pointcloud, we don't want to use the conditional encoder
     # This assert statement is to ensure the config is set correctly
@@ -63,7 +66,8 @@ def get_models(cfg, dataset=None, device=None):
 
     generator = models.TextureNetwork(
         decoder, geometry_encoder, encoder, vae_encoder, p0_z,
-        white_bg, local_geo, cfg['model']['encoder'], combined
+        white_bg, local_geo, cfg['model']['encoder'], combined,
+        pc_subsampling, texfield_subsampling
     )
 
     # Create discriminator
