@@ -111,7 +111,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     
     # Fields
     transform_img = transforms.Compose([
-        data.ResizeImage((img_size, img_size), order=0),
+        data.ResizeImage((128, 128), order=0),
     ])
 
     transform_img_input = transforms.Compose([
@@ -135,7 +135,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     if mode == 'train':
         fields = {
             '2d': data.NOCSTextureField(
-                'image', transform_img, texfield_transform,'png',
+                'image', None, texfield_transform,'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
@@ -146,7 +146,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'val_eval':
         fields = {
             '2d': data.NOCSTextureField(
-                'image', transform_img, None, 'png',
+                'image', None, None, 'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
