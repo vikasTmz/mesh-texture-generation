@@ -411,6 +411,11 @@ class NOCSTextureField(Field):
         else:
             remove_background = False
 
+        if self.transform_texture is not None:
+            texture = self.transform_texture(texture)
+            nocs_map = self.transform_texture(nocs_map)
+            normals = self.transform_texture(normals)
+
         nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=remove_background)
         # HACK: Same step but to get pc -> texture mapping
         _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=remove_background)
@@ -419,10 +424,6 @@ class NOCSTextureField(Field):
             texture = texture.astype(np.float32) / 255
         else:
             texture = texture.astype(np.float32)
-
-        if self.transform_texture is not None:
-            print("Sampling pointcloud for TextureField input")
-            texture = self.transform_texture(texture)
 
         mask = (texture != [0,0,0]).astype("float")
         texture = texture.transpose(2, 0, 1)
@@ -442,6 +443,7 @@ class NOCSTextureField(Field):
                     'texture': nocs_texture}
 
         if self.transform_nocs is not None:
+            print("Sampling pointcloud for TextureField input")
             temp_data = self.transform_nocs(temp_data)
 
         data = {
