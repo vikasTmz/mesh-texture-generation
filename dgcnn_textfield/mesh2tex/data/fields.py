@@ -513,6 +513,8 @@ class NOCSTextureVisualizeField(Field):
 
             if self.transform_texture is not None:
                 texture = self.transform_texture(texture)
+                nocs_map = self.transform_texture(nocs_map)
+                normals = self.transform_texture(normals)
 
             # Converts NOCS Map to pointcloud with color values being the surface normals
             nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
