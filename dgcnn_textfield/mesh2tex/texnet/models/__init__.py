@@ -173,7 +173,13 @@ class TextureNetwork(nn.Module):
             """
             # ToDo -> with torch.no_grad(): should we disable gradient calculation
             # for this part?  and set requires_grad=True for nocs_geom_descr['local']
-            nocs_geometry = {'points':nocs_points, 'normals':nocs_normals}
+            nocs_geometry = {
+                            'points':nocs_points, 
+                            'normals': torch.cat([
+                                    nocs_normals,
+                                    torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
+                                ], dim=1)
+                            }
             nocs_geom_descr = self.encode_geometry(nocs_geometry)
             geom_descr['local'] = nocs_geom_descr['local']
 
@@ -182,6 +188,18 @@ class TextureNetwork(nn.Module):
                 This is when query points are fed to combined DGCNN
             """
             geom_descr['local'] = geom_descr['local'][:,:,self.pc_subsampling * 2 :]
+
+        """
+            Save local features
+            Start
+        """
+
+        torch.save(geom_descr['local'], '%s_features.pt'%self.local_geo)
+        torch.save(nocs_points, '%s_points.pt'%self.local_geo)
+        """
+            Save local features
+            END
+        """
 
         # initialize
         z = {'global':None, 'local': None}

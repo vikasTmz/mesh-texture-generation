@@ -321,18 +321,19 @@ class Trainer(BaseTrainer):
             img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                                 condition_img, condition_dgcnn)
 
-        batch_size, _, N, M = mask.size()
-        img_fake = img_fake.view(batch_size, 3, N, M)
-        img_real = img_real.view(batch_size, 3, N, M)
-        x_bg = torch.zeros_like(img_fake) # ToDo
-        img_fake = (mask * img_fake) + (1 - mask) * x_bg
-        img_real = (mask * img_real) + (1 - mask) * x_bg
+        # batch_size, _, N, M = mask.size()
+        # img_fake = img_fake.view(batch_size, 3, N, M)
+        # img_real = img_real.view(batch_size, 3, N, M)
+        # x_bg = torch.zeros_like(img_fake) # ToDo
+        # img_fake = (mask * img_fake) + (1 - mask) * x_bg
+        # img_real = (mask * img_real) + (1 - mask) * x_bg
         
         # Derive metrics
+        # ToDo: Iterate over 2048 points to compute this
         loss_val = self.compute_loss(img_fake, img_real)
-        ssim, l1 = SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
-        featl1 = feature_l1.calculate_feature_l1_given_tensors(
-            img_fake, img_real, img_real.size(0), True, 2048)
+        ssim, l1 = 0.0, 0.0 #SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
+        featl1 = 0.0 #feature_l1.calculate_feature_l1_given_tensors(
+            # img_fake, img_real, img_real.size(0), True, 2048)
 
         loss_val_dict = {'loss_val': loss_val.item(), 'SSIM': ssim, 
                          'featl1': featl1}

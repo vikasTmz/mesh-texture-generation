@@ -1,0 +1,16 @@
+method: texnet
+inherit_from: configs/singleview/texfields/3dfuture_chair_overfit-combinedDGCNN.yaml
+data:
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 256
+model:
+  model_url: 
+generation:
+  batch_size: 1
+test:
+  model_file: model_best.pt
+  vis_dir: 'out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_2048_SINGLEPASS/test'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'

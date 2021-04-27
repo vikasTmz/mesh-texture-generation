@@ -72,7 +72,11 @@ class ResizeImage(object):
 
     def __call__(self, img):
         img_out = resize(img, self.size, order=self.order,
-                         clip=False, mode='constant',
+                         clip=False, mode='constant', preserve_range=False,
                          anti_aliasing=False)
-        img_out = img_out.astype(img.dtype)
+        if img.dtype == 'uint8':
+            img_out = (img_out * 255).astype(img.dtype)
+        else:
+            img_out = img_out.astype(img.dtype)
+
         return img_out
