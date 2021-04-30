@@ -70,7 +70,8 @@ class ImagesField(Field):
 
         if len(image.shape) == 2:
             image = image.reshape(image.shape[0], image.shape[1], 1)
-            image = np.concatenate([image, image, image], axis=2)  
+            #image = np.concatenate([image, image, image], dim=2)
+            image = np.concatenate([image, image, image], axis=2)
 
         if image.shape[2] == 4:
             image = image[:, :, :3]

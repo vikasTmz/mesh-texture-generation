@@ -46,8 +46,10 @@ def load_img(path):
     img = imageio.imread(path)
     img = img.astype(np.float64) / 255
     if img.ndim == 2:
+        #img = np.stack([img, img, img], dim=-1)
         img = np.stack([img, img, img], axis=-1)
     elif img.shape[2] == 1:
+        #img = np.concatenate([img, img, img], dim=-1)
         img = np.concatenate([img, img, img], axis=-1)
     elif img.shape[2] == 4:
         img = img[:, :, :3]

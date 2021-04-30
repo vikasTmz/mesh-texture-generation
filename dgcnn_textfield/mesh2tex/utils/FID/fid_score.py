@@ -164,6 +164,7 @@ def calculate_activation_statistics(images, model, batch_size=64,
     """
     act = get_activations(images, model, batch_size, dims, cuda, verbose)
     mu = np.mean(act, axis=0)
+    #mu = np.mean(act, dim=0)
     sigma = np.cov(act, rowvar=False)
     return mu, sigma
 
