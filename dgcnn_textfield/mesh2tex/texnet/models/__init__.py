@@ -15,7 +15,8 @@ encoder_dict = {
 decoder_dict = {
     'each_layer_c': decoder.DecoderEachLayerC,
     'each_layer_c_larger': decoder.DecoderEachLayerCLarger,
-    'each_layer_c_larger_localGEO' : decoder.DecoderEachLayerCLargerLOCALGEO,    
+    'each_layer_c_larger_localGEO': decoder.DecoderEachLayerCLargerLOCALGEO,
+    'each_layer_c_larger_localGEO_FiLM': decoder.DecoderEachLayerCLargerLOCALGEO_FiLM,
     'DecoderPE' : decoder.DecoderPE,
     'DecoderPE_localGEO' : decoder.DecoderPELOCALGEO,
 }
