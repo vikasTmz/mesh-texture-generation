@@ -29,7 +29,7 @@ gen_mode = cfg['test']['generation_mode']
 model_url = cfg['model']['model_url']
 
 # Dataset
-dataset = config.get_dataset(split, cfg, input_sampling=False)
+dataset = config.get_dataset(split, cfg, input_sampling=True)
 if cfg['data']['shapes_multiclass']:
     datasets = dataset.datasets_classes
 else:

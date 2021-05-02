@@ -117,7 +117,7 @@ class NOCSConditionalImagesField(Field):
         if self.random_view:
             idx_img = random.randint(0, len(files_texture)-1)
         else:
-            idx_img = 0
+            idx_img = 1
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
@@ -460,14 +460,15 @@ class NOCSTextureField(Field):
         return complete
 
 class NOCSTextureVisualizeField(Field):
-    def __init__(self, folder_name,transform_texture=None,
-                 extension_texture='png', extension_nocs='png', random_view=True,
+    def __init__(self, folder_name,transform_texture=None, extension_texture='png',
+                  extension_nocs='png', mode=None, random_view=True,
                  imageio_kwargs=dict()):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
         self.extension_texture = extension_texture
         self.extension_nocs = extension_nocs
         self.random_view = random_view
+        self.mode = mode
         self.imageio_kwargs = dict()
 
     def load(self, model_path, idx):
@@ -485,7 +486,10 @@ class NOCSTextureVisualizeField(Field):
         normal_all = []
         # _ids = [i for i in range(len(files_texture))]
         # random.shuffle(_ids)
-        _ids = [2]
+        if self.mode == "test":
+            _ids = [i for i in range(len(files_texture))]
+        else:
+            _ids = [2]
 
         for i in _ids:
             filename_texture = files_texture[i]

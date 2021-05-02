@@ -111,7 +111,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     
     # Fields
     transform_img = transforms.Compose([
-        data.ResizeImage((128, 128), order=0),
+        data.ResizeImage((img_size, img_size), order=0),
     ])
 
     transform_img_input = transforms.Compose([
@@ -139,7 +139,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                transform_img_input, pcl_transform, 'png', 'png'), # changed 'jpg' to 'png'
+                None, pcl_transform, 'png', 'png', random_view=False), # changed 'jpg' to 'png'
         }
         mode_ = 'train'
 
@@ -150,7 +150,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                transform_img_input, pcl_transform, 'png', 'png'),  # changed 'jpg' to 'png'
+                None, pcl_transform, 'png', 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
@@ -163,37 +163,37 @@ def get_dataset(mode, cfg, input_sampling=True):
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                transform_img_input, pcl_transform, 'png', 'png'),  # changed 'jpg' to 'png'
+                None, pcl_transform, 'png', 'png', random_view=False),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
     elif mode == 'test_eval':
+        mode_ = 'test'
         fields = {
             '2d': data.NOCSTextureVisualizeField(
                 'visualize/image',
                 transform_img, 'png',
-                'png', random_view=True
+                'png', mode_, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                transform_img_input, pcl_transform, 'png', 'png', random_view=input_sampling),
+                None, pcl_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
-        mode_ = 'test'
 
     elif mode == 'test_vis':
+        mode_ = 'test'
         fields = {
             '2d': data.NOCSTextureVisualizeField(
                 'visualize/image',
                 transform_img, 'png',
-                'png', random_view=True
+                'png', mode_, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                transform_img_input, pcl_transform, 'png', 'png', random_view=input_sampling),
+                None, pcl_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
-        mode_ = 'test'
 
     else:
         print('Invalid data loading mode')
