@@ -7,10 +7,10 @@ data:
 model:
   model_url: 
 generation:
-  batch_size: 6
+  batch_size: 1
 test:
-  model_file: model_best.pt
-  vis_dir: 'out/singleview/3dfuture_chair/generalize/combinedDGCNN_local_subsample_2048/test_traindata'
+  model_file: model_70000.pt
+  vis_dir: 'out/singleview/3dfuture_chair/generalize/combinedDGCNN_local_subsample_2048_SINGLE_PASS/test_traindata'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

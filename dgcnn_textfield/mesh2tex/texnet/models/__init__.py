@@ -50,6 +50,7 @@ class TextureNetwork(nn.Module):
         self.combined = combined
         self.pc_subsampling = pc_subsampling
         self.texfield_subsampling = texfield_subsampling
+        self.viz_count = 0
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition_img=None, condition_dgcnn=None, z=None, sample=True):
@@ -168,9 +169,13 @@ class TextureNetwork(nn.Module):
             Save local features
             Start
         """
-
-        # torch.save(geom_descr['local'], '%s_features.pt'%self.local_geo)
-        # torch.save(nocs_points, '%s_points.pt'%self.local_geo)
+        # path = "./out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_17000_SINGLEPASS"
+        # idx = 1
+        # torch.save(geom_descr['local'], '%s/test_%d/%s_features_%d.pt'
+        #     %(path, idx, self.local_geo, self.viz_count))
+        # torch.save(nocs_points, '%s/test_%d/%s_points_%d.pt'
+        #     %(path, idx, self.local_geo, self.viz_count))
+        # self.viz_count += 1
         """
             Save local features
             END

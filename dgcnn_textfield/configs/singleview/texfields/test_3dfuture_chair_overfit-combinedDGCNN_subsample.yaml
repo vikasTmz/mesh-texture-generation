@@ -3,14 +3,14 @@ inherit_from: configs/singleview/texfields/3dfuture_chair_overfit-combinedDGCNN.
 data:
   path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
-  img_size: 256
+  img_size: 128
 model:
   model_url: 
 generation:
   batch_size: 1
 test:
   model_file: model_best.pt
-  vis_dir: 'out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_2048_SINGLEPASS/test'
+  vis_dir: 'out/singleview/3dfuture_chair/combinedDGCNN_localPE_subsample_2050_SINGLEPASS/test_1'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
