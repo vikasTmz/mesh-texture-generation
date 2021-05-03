@@ -94,19 +94,27 @@ class TextureNetwork(nn.Module):
                                                 nocs_points # query points
                                             ], dim=2)
             geometry['normals'] = torch.cat([
-                                    torch.cat([
-                                                geometry['normals'], 
-                                                torch.zeros(batch_size, 1, self.pc_subsampling).cuda()
-                                            ], dim=1),
+                                    torch.zeros(batch_size, 4, self.pc_subsampling).cuda(),
                                     torch.cat([
                                                 condition_dgcnn['normals'], # this is actually colors
                                                 torch.ones(batch_size, 1, self.pc_subsampling).cuda()
                                             ], dim=1),
-                                    torch.cat([
-                                                nocs_normals, # query normals
-                                                torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
-                                            ], dim=1)
+                                    torch.ones(batch_size, 4, nocs_normals.size()[-1]).cuda()
                                     ], dim=2)
+            # geometry['normals'] = torch.cat([
+            #                         torch.cat([
+            #                                     geometry['normals'], 
+            #                                     torch.zeros(batch_size, 1, self.pc_subsampling).cuda()
+            #                                 ], dim=1),
+            #                         torch.cat([
+            #                                     condition_dgcnn['normals'], # this is actually colors
+            #                                     torch.ones(batch_size, 1, self.pc_subsampling).cuda()
+            #                                 ], dim=1),
+            #                         torch.cat([
+            #                                     nocs_normals, # query normals
+            #                                     torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
+            #                                 ], dim=1)
+            #                         ], dim=2)
 
         geom_descr = self.encode_geometry(geometry)
 
@@ -169,7 +177,7 @@ class TextureNetwork(nn.Module):
             Save local features
             Start
         """
-        # path = "./out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_17000_SINGLEPASS"
+        # path = "./out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_2050_SINGLEPASS_withoutnormals"
         # idx = 1
         # torch.save(geom_descr['local'], '%s/test_%d/%s_features_%d.pt'
         #     %(path, idx, self.local_geo, self.viz_count))

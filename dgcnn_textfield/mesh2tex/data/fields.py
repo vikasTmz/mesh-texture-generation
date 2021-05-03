@@ -117,7 +117,7 @@ class NOCSConditionalImagesField(Field):
         if self.random_view:
             idx_img = random.randint(0, len(files_texture)-1)
         else:
-            idx_img = 7
+            idx_img = 1
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
