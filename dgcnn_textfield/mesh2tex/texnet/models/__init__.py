@@ -94,12 +94,9 @@ class TextureNetwork(nn.Module):
                                                 nocs_points # query points
                                             ], dim=2)
             geometry['normals'] = torch.cat([
-                                    torch.zeros(batch_size, 4, self.pc_subsampling).cuda(),
-                                    torch.cat([
-                                                condition_dgcnn['normals'], # this is actually colors
-                                                torch.ones(batch_size, 1, self.pc_subsampling).cuda()
-                                            ], dim=1),
-                                    torch.ones(batch_size, 4, nocs_normals.size()[-1]).cuda()
+                                            geometry['normals'],
+                                            condition_dgcnn['normals'], # this is actually colors
+                                            torch.ones(batch_size, 3, nocs_normals.size()[-1]).cuda()
                                     ], dim=2)
             # geometry['normals'] = torch.cat([
             #                         torch.cat([
@@ -177,13 +174,13 @@ class TextureNetwork(nn.Module):
             Save local features
             Start
         """
-        # path = "./out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_2050_SINGLEPASS_withoutnormals"
-        # idx = 1
-        # torch.save(geom_descr['local'], '%s/test_%d/%s_features_%d.pt'
+        #path = "./out/singleview/3dfuture_chair/combinedDGCNN_local_subsample_2050_SINGLEPASS_withoutnormals"
+        #idx = 1
+        #torch.save(geom_descr['local'], '%s/test_%d/%s_features_%d.pt'
         #     %(path, idx, self.local_geo, self.viz_count))
-        # torch.save(nocs_points, '%s/test_%d/%s_points_%d.pt'
-        #     %(path, idx, self.local_geo, self.viz_count))
-        # self.viz_count += 1
+        #torch.save(nocs_points, '%s/test_%d/%s_points_%d.pt'
+        #    %(path, idx, self.local_geo, self.viz_count))
+        #self.viz_count += 1
         """
             Save local features
             END
