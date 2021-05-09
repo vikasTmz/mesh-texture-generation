@@ -17,9 +17,10 @@ decoder_dict = {
     'each_layer_c_larger': decoder.DecoderEachLayerCLarger,
     'each_layer_c_larger_localGEO': decoder.DecoderEachLayerCLargerLOCALGEO,
     'each_layer_c_larger_localGEO_FiLM': decoder.DecoderEachLayerCLargerLOCALGEO_FiLM,
-    'DecoderPE' : decoder.DecoderPE,
-    'DecoderPE_localGEO' : decoder.DecoderPELOCALGEO,
-    'DecoderPE_localGEO_FiLM' : decoder.DecoderPELOCALGEO_FiLM,
+    'DecoderPE': decoder.DecoderPE,
+    'DecoderPE_localGEO': decoder.DecoderPELOCALGEO,
+    'DecoderPE_localGEO_FiLM': decoder.DecoderPELOCALGEO_FiLM,
+    'DecoderPE_localGEO_FiLMseq': decoder.DecoderPELOCALGEO_FiLMseq,
 }
 
 discriminator_dict = {
