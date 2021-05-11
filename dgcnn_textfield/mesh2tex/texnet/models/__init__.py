@@ -21,6 +21,7 @@ decoder_dict = {
     'DecoderPE_localGEO': decoder.DecoderPELOCALGEO,
     'DecoderPE_localGEO_FiLM': decoder.DecoderPELOCALGEO_FiLM,
     'DecoderPE_localGEO_FiLMseq': decoder.DecoderPELOCALGEO_FiLMseq,
+    'DecoderPE_localGEO_FiLM_BN': decoder.DecoderPELOCALGEO_FiLM_BN,
 }
 
 discriminator_dict = {
@@ -53,6 +54,8 @@ class TextureNetwork(nn.Module):
         self.combined = combined
         self.pc_subsampling = pc_subsampling
         self.texfield_subsampling = texfield_subsampling
+
+        #self.viewpoint = 0
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition_img=None, condition_dgcnn=None, z=None, sample=True):
@@ -174,9 +177,12 @@ class TextureNetwork(nn.Module):
             Save local features
             Start
         """
-
-        # torch.save(geom_descr['local'], '%s_features.pt'%self.local_geo)
-        # torch.save(nocs_points, '%s_points.pt'%self.local_geo)
+        #path = "./out/3dfuture_chair/8_combinedDGCNN_local_subsample_2048_FILM.BN_PE_3chairs"
+        #torch.save(geom_descr['local'], '%s/FS/features_%d.pt'
+        #           % (path, self.viewpoint))
+        #torch.save(nocs_points, '%s/FS/points_%d.pt'
+        #           % (path, self.viewpoint))
+        #self.viewpoint += 1
         """
             Save local features
             END
