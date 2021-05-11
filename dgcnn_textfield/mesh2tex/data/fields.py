@@ -115,8 +115,7 @@ class NOCSConditionalImagesField(Field):
         files_nocs.sort()
 
         if self.random_view:
-            object_id = model_path.split['/'][-1]
-            print(object_id)
+            object_id = model_path.split('/')[-1]
             random.seed(object_id)
             idx_img = random.randint(0, len(files_texture)-1)
 
