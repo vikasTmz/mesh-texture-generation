@@ -115,9 +115,10 @@ class NOCSConditionalImagesField(Field):
         files_nocs.sort()
 
         if self.random_view:
+            object_id = model_path.split['/'][-1]
+            print(object_id)
+            random.seed(object_id)
             idx_img = random.randint(0, len(files_texture)-1)
-        else:
-            idx_img = 1
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
@@ -383,8 +384,6 @@ class NOCSTextureField(Field):
         # why random views?
         if self.random_view:
             idx_img = random.randint(0, len(files_texture)-1)
-        else:
-            idx_img = 0
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
@@ -402,8 +401,15 @@ class NOCSTextureField(Field):
 
         normals = imageio.imread(filename_normal, **self.imageio_kwargs)
         normals = np.asarray(normals)
-        if normals.shape[2] == 4:
-            normals = normals[:,:,:3]
+        if len(normals.shape) == 2:
+            temp = np.zeros(nocs_map.shape)
+            temp[:,:,0] = normals
+            temp[:,:,1] = normals
+            temp[:,:,2] = normals
+            normals = temp
+
+        elif normals.shape[2] == 4:
+                normals = normals[:,:,:3]
 
         # Converts NOCS Map to pointcloud with color values being the surface normals
         if self.transform_nocs is not None:
@@ -508,7 +514,14 @@ class NOCSTextureVisualizeField(Field):
 
             normals = imageio.imread(filename_normal, **self.imageio_kwargs)
             normals = np.asarray(normals)
-            if normals.shape[2] == 4:
+            if len(normals.shape) == 2:
+                temp = np.zeros(nocs_map.shape)
+                temp[:,:,0] = normals
+                temp[:,:,1] = normals
+                temp[:,:,2] = normals
+                normals = temp
+
+            elif normals.shape[2] == 4:
                 normals = normals[:,:,:3]
 
             if texture.dtype == np.uint8:

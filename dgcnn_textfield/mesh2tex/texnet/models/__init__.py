@@ -93,25 +93,25 @@ class TextureNetwork(nn.Module):
                                                 condition_dgcnn['points'],
                                                 nocs_points # query points
                                             ], dim=2)
-            geometry['normals'] = torch.cat([
-                                            geometry['normals'],
-                                            condition_dgcnn['normals'], # this is actually colors
-                                            torch.ones(batch_size, 3, nocs_normals.size()[-1]).cuda()
-                                    ], dim=2)
             # geometry['normals'] = torch.cat([
-            #                         torch.cat([
-            #                                     geometry['normals'], 
-            #                                     torch.zeros(batch_size, 1, self.pc_subsampling).cuda()
-            #                                 ], dim=1),
-            #                         torch.cat([
-            #                                     condition_dgcnn['normals'], # this is actually colors
-            #                                     torch.ones(batch_size, 1, self.pc_subsampling).cuda()
-            #                                 ], dim=1),
-            #                         torch.cat([
-            #                                     nocs_normals, # query normals
-            #                                     torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
-            #                                 ], dim=1)
+            #                                 geometry['normals'],
+            #                                 condition_dgcnn['normals'], # this is actually colors
+            #                                 torch.ones(batch_size, 3, nocs_normals.size()[-1]).cuda()
             #                         ], dim=2)
+            geometry['normals'] = torch.cat([
+                                    torch.cat([
+                                                geometry['normals'], 
+                                                torch.zeros(batch_size, 1, self.pc_subsampling).cuda()
+                                            ], dim=1),
+                                    torch.cat([
+                                                condition_dgcnn['normals'], # this is actually colors
+                                                torch.ones(batch_size, 1, self.pc_subsampling).cuda()
+                                            ], dim=1),
+                                    torch.cat([
+                                                nocs_normals, # query normals
+                                                torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda()
+                                            ], dim=1)
+                                    ], dim=2)
 
         geom_descr = self.encode_geometry(geometry)
 
