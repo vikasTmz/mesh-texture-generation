@@ -94,6 +94,10 @@ def get_optimizers(models, cfg):
     optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g)
     optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d)
 
+    #optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g, weight_decay=1E-5)
+    #optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d, weight_decay=1E-5)
+
+
     optimizers = {
         'generator': optimizer_g,
         'discriminator': optimizer_d,

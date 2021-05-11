@@ -15,9 +15,13 @@ encoder_dict = {
 decoder_dict = {
     'each_layer_c': decoder.DecoderEachLayerC,
     'each_layer_c_larger': decoder.DecoderEachLayerCLarger,
-    'each_layer_c_larger_localGEO' : decoder.DecoderEachLayerCLargerLOCALGEO,    
-    'DecoderPE' : decoder.DecoderPE,
-    'DecoderPE_localGEO' : decoder.DecoderPELOCALGEO,
+    'each_layer_c_larger_localGEO': decoder.DecoderEachLayerCLargerLOCALGEO,
+    'each_layer_c_larger_localGEO_FiLM': decoder.DecoderEachLayerCLargerLOCALGEO_FiLM,
+    'DecoderPE': decoder.DecoderPE,
+    'DecoderPE_localGEO': decoder.DecoderPELOCALGEO,
+    'DecoderPE_localGEO_FiLM': decoder.DecoderPELOCALGEO_FiLM,
+    'DecoderPE_localGEO_FiLMseq': decoder.DecoderPELOCALGEO_FiLMseq,
+    'DecoderPE_localGEO_FiLM_BN': decoder.DecoderPELOCALGEO_FiLM_BN,
 }
 
 discriminator_dict = {
@@ -51,6 +55,8 @@ class TextureNetwork(nn.Module):
         self.pc_subsampling = pc_subsampling
         self.texfield_subsampling = texfield_subsampling
         self.viz_count = 0
+
+        #self.viewpoint = 0
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
                 condition_img=None, condition_dgcnn=None, z=None, sample=True):
@@ -88,10 +94,11 @@ class TextureNetwork(nn.Module):
                 If we are combining the 2 pointclouds + query, concat the conditional pointclouds (and colors)
                 to the geometery pointcloud (and normals)
             """
+
             geometry['points'] = torch.cat([
                                                 geometry['points'],
                                                 condition_dgcnn['points'],
-                                                nocs_points # query points
+                                                nocs_points  # query points
                                             ], dim=2)
             # geometry['normals'] = torch.cat([
             #                                 geometry['normals'],

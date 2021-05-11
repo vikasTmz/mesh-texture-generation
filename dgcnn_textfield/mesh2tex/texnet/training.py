@@ -273,7 +273,7 @@ class Trainer(BaseTrainer):
         if self.loss_type == 'L2':
             loss = F.mse_loss(img_fake, img_real)
         elif self.loss_type == 'L1':
-            loss = F.l1_loss(img_fake, img_real)
+            loss = F.l1_loss(img_fake.float(), img_real.float())
         else:
             raise NotImplementedError
 
@@ -425,7 +425,7 @@ class Trainer(BaseTrainer):
             bs, _, N, M = mask_.size()
             img_fake = img_fake.view(bs, 3, N, M)
             x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
-            img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
+            img_fake = (mask_ * img_fake.double()) + (1 - mask_) * x_bg.double()
 
             save_image(img_fake.cpu(),
                        os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))

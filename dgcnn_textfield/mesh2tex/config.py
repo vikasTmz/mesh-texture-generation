@@ -1,9 +1,9 @@
 import yaml
 from mesh2tex import texnet
-from mesh2tex import nvs
+#from mesh2tex import nvs
 method_dict = {
     'texnet': texnet,
-    'nvs': nvs,
+    #'nvs': nvs,
 }
 
 
