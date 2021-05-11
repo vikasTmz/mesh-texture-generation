@@ -94,6 +94,10 @@ def get_optimizers(models, cfg):
     optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g)
     optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d)
 
+    #optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g, weight_decay=1E-5)
+    #optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d, weight_decay=1E-5)
+
+
     optimizers = {
         'generator': optimizer_g,
         'discriminator': optimizer_d,
@@ -112,6 +116,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     # Fields
     transform_img = transforms.Compose([
         data.ResizeImage((128, 128), order=0),
+        #data.ResizeImage((256, 256), order=0),
     ])
 
     transform_img_input = transforms.Compose([
