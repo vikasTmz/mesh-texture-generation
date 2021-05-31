@@ -7,10 +7,10 @@ data:
 model:
   model_url: 
 generation:
-  batch_size: 1
+  batch_size: 6
 test:
-  model_file: model_best.pt
-  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_PE_3dfuture/results_testdata'
+  model_file: model_265000.pt
+  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_PE_3dfuture/results_valdata_265000'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

@@ -1,0 +1,16 @@
+method: texnet
+inherit_from: configs/singleview/texfields/neurips/dgcnn_all_3dfuture.yaml
+data:
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 128
+model:
+  model_url: 
+generation:
+  batch_size: 6
+test:
+  model_file: model_240000.pt
+  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_3dfuture/results_valdata_240000'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'
