@@ -5,6 +5,7 @@ from trimesh.util import array_to_string
 from mesh2tex import geometry
 from torchvision.utils import save_image
 from torch.nn.functional import interpolate
+import cv2
 
 #TODO comment the generation functions
 
@@ -149,15 +150,15 @@ class Generator3D(object):
         num_views = img_real.size(1)
 
         # Define Output folders
-        out_dir_real = out_dir + "/real/"
-        out_dir_fake = out_dir + "/fake/"
-        out_dir_condition = out_dir + "/condition/"
-        if not os.path.exists(out_dir_real):
-            os.makedirs(out_dir_real)
+        # out_dir_real = out_dir + "/real/"
+        out_dir_fake = out_dir + "/generated/"
+        # out_dir_condition = out_dir + "/condition/"
+        # if not os.path.exists(out_dir_real):
+            # os.makedirs(out_dir_real)
         if not os.path.exists(out_dir_fake):
             os.makedirs(out_dir_fake)
-        if not os.path.exists(out_dir_condition):
-            os.makedirs(out_dir_condition)
+        # if not os.path.exists(out_dir_condition):
+            # os.makedirs(out_dir_condition)
         
         # Loop through batch and views, because of memory requirement
         viewbatchsize = 1
@@ -226,24 +227,27 @@ class Generator3D(object):
                 img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
 
                 if len(condition_img.size()) != 1:
-                    save_image(
-                        condition_img[j].cpu(),
-                        os.path.join(out_dir_condition,
-                                     '%s.png' % (model_names[j])))
+                    # save_image(
+                    #     condition_img[j].cpu(),
+                    #     os.path.join(out_dir_condition,
+                    #                  '%s.png' % (model_names[j])))
 
-                for v in range(viewbatchsize):
-                    save_image(
-                        img_real_[v],
-                        os.path.join(
-                            out_dir_real,
-                            '%s%03d.png' % (model_names[j],
-                                            vidx * viewbatchsize + v)))
-                    save_image(
-                        img_fake[v].cpu(),
-                        os.path.join(
-                            out_dir_fake,
-                            '%s%03d.png' % (model_names[j],
-                                            vidx * viewbatchsize + v)))
+                    for v in range(viewbatchsize):
+                        condition_img_resize = condition_img[j].cpu()
+                        img_real_resize = img_real_[v].cpu().data.numpy()
+                        img_real_resize = np.transpose(img_real_resize, (1, 2, 0))
+                        img_real_resize = torch.from_numpy(cv2.resize(img_real_resize,(256,256),interpolation=cv2.INTER_AREA))
+                        img_fake_resize = img_fake[v].cpu().data.numpy()
+                        img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
+                        img_fake_resize = torch.from_numpy(cv2.resize(img_fake_resize, (256,256),interpolation=cv2.INTER_AREA))
+                        print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
+                        save_image(torch.hstack((condition_img_resize,
+                                            img_real_resize.permute(2,0,1),
+                                            img_fake_resize.permute(2,0,1)))
+                            , os.path.join(
+                                out_dir_fake,
+                                '%s%03d.png' % (model_names[j],
+                                                vidx * viewbatchsize + v)))
 
     def generate_images_4eval_vae(self, batch, out_dir, model_names):
         '''

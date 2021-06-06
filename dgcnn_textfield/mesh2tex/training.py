@@ -80,7 +80,7 @@ class BaseTrainer(object):
                 it += 1
 
                 losses = self.train_step(batch, epoch_it=epoch_it, it=it)
-
+                # losses = {'loss_con': 0.08, 'loss_d': 0}
                 if isinstance(losses, dict):
                     loss_str = []
                     for k, v in losses.items():

@@ -5,7 +5,7 @@ data:
   img_size: 256
 training:
   out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_ImgEnc_3dfuture'
-  batch_size: 1
+  batch_size: 6
   model_selection_metric: loss_val
   model_selection_mode: minimize
   print_every: 10000

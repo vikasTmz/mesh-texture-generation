@@ -62,7 +62,7 @@ class CheckpointIO(object):
 
         if os.path.exists(filename):
 
-            print('=> Loading checkpoint...')
+            print('=> Loading checkpoint...', filename)
             out_dict = torch.load(filename)
             for k, v in self.module_dict.items():
                 print("Start loading: %s" % k)

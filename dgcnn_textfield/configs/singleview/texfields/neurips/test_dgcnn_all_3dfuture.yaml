@@ -10,7 +10,7 @@ generation:
   batch_size: 6
 test:
   model_file: model_240000.pt
-  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_3dfuture/results_valdata_240000'
+  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_3dfuture/results_traindata_240000'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
