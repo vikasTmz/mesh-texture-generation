@@ -191,7 +191,7 @@ class BaseTrainer(object):
             if self.model_url is not None:
                 load_dict = self.checkpoint_io.load(self.model_url)
             else:
-                load_dict = self.checkpoint_io.load('model_235000.pt')
+                load_dict = self.checkpoint_io.load('model.pt')
         except FileExistsError:
             load_dict = dict()
         epoch_it = load_dict.get('epoch_it', -1)
