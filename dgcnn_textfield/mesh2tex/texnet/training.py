@@ -245,6 +245,15 @@ class Trainer(BaseTrainer):
         # Loss on fake
         img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                              condition_img, condition_dgcnn)
+
+        # bs, _, N, M = mask_.size()
+        # img_fake = img_fake.view(bs, 3, N, M)
+        # x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
+        # img_fake = (mask_ * img_fake.double()) + (1 - mask_) * x_bg.double()
+
+        # save_image(img_fake.cpu(),
+        #            os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
+
         loss_pix = 0
         loss_gan = 0
 
