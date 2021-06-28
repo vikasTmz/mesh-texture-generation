@@ -189,7 +189,7 @@ def get_dataset(mode, cfg, input_sampling=True):
         mode_ = 'test'
         fields = {
             '2d': data.NOCSTextureVisualizeField(
-                'visualize/image',
+                'image',
                 transform_img, 'png',
                 'png', mode_, random_view=True
                 ),
