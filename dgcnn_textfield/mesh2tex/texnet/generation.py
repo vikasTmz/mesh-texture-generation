@@ -213,7 +213,9 @@ class Generator3D(object):
                                                      condition_img.size(3)).to(self.device)
 
                 # Generate images and save
-                img_fake = self.model(nocs_points_, nocs_normals_, mask_,
+                self.model.eval()
+                with torch.no_grad():
+                    img_fake = self.model(nocs_points_, nocs_normals_, mask_,
                                         geom_repr, condition_img_, condition_dgcnn_)
 
                 '''
