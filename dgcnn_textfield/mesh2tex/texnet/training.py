@@ -361,10 +361,6 @@ class Trainer(BaseTrainer):
         mesh_points = mesh_repr['points']
         mesh_normals = mesh_repr['normals']
 
-        model_g.train()
-
-        self.optimizer_g.zero_grad()
-
         # batch loop
         for j in range(mesh_points.size(0)): #batch_size):
             # Gather input information on shape, ncos and condition
@@ -418,10 +414,10 @@ class Trainer(BaseTrainer):
 
             #~~~ saving with saveidcond, saveidfake
             # predict fake images and save
-            img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
+            self.model_g.eval()
+            with torch.no_grad():
+                img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
                                         geom_repr, condition_img_, condition_dgcnn_)
-
-            self.optimizer_g.step()
 
             '''
                 From __init__.py forward() pass

@@ -2,7 +2,7 @@ method: texnet
 data:
   path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
-  img_size: 256
+  img_size: 128
 training:
   out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_3dfuture'
   batch_size: 6
