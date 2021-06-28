@@ -139,7 +139,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     if mode == 'train':
         fields = {
             '2d': data.NOCSTextureField(
-                'image', None, texfield_transform,'png',
+                'image', transform_img, None,'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
@@ -189,7 +189,7 @@ def get_dataset(mode, cfg, input_sampling=True):
         mode_ = 'test'
         fields = {
             '2d': data.NOCSTextureVisualizeField(
-                'image',
+                'visualize/image',
                 transform_img, 'png',
                 'png', mode_, random_view=True
                 ),

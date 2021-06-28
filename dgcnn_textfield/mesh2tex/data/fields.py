@@ -493,7 +493,7 @@ class NOCSTextureVisualizeField(Field):
         # _ids = [i for i in range(len(files_texture))]
         # random.shuffle(_ids)
         if self.mode == "test":
-            _ids = [i for i in range(5)]
+            _ids = [i for i in range(len(files_texture))]
         else:
             _ids = [2]
 
