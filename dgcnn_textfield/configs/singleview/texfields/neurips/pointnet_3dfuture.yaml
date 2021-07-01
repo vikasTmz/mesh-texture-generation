@@ -36,7 +36,7 @@ model:
   discriminator_kwargs: {}
   z_dim: 0
   c_dim: 512
-  input_dim: 14 #{12, 14}
+  input_dim: 7 #{6, 7, 12, 14}
   combined: True 
   white_bg: False
   model_url:
