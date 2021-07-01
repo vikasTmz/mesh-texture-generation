@@ -38,7 +38,7 @@ class TextureNetwork(nn.Module):
     def __init__(self, decoder, geometry_encoder, encoder=None,
                  vae_encoder=None, p0_z=None, white_bg=False, 
                  local_geo=None, encoder_type=None, combined=False,
-                 pc_subsampling=None, texfield_subsampling=None):
+                 pc_subsampling=None,cond_subsampling=None,texfield_subsampling=None):
         super().__init__()
         
         if p0_z is None:
@@ -54,6 +54,7 @@ class TextureNetwork(nn.Module):
         self.encoder_type = encoder_type
         self.combined = combined
         self.pc_subsampling = pc_subsampling
+        self.cond_subsampling = cond_subsampling
         self.texfield_subsampling = texfield_subsampling
         self.viz_count = 0
 
@@ -109,18 +110,17 @@ class TextureNetwork(nn.Module):
             geometry['normals'] = torch.cat([
                                     torch.cat([
                                                 geometry['normals'], 
-                                                torch.zeros(batch_size, 1, self.pc_subsampling).cuda()
+                                                torch.zeros(batch_size, 1, geometry['normals'].size()[-1]).cuda()
                                             ], dim=1),
                                     torch.cat([
                                                 condition_dgcnn['normals'], # this is actually colors
-                                                torch.ones(batch_size, 1, self.pc_subsampling).cuda()
+                                                torch.ones(batch_size, 1, condition_dgcnn['normals'].size()[-1]).cuda()
                                             ], dim=1),
                                     torch.cat([
                                                 nocs_normals, # query normals
                                                 torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda()
                                             ], dim=1)
                                     ], dim=2)
-
         geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":
@@ -176,7 +176,7 @@ class TextureNetwork(nn.Module):
             """
                 This is when query points are fed to combined DGCNN
             """
-            geom_descr['local'] = geom_descr['local'][:,:,self.pc_subsampling * 2 :]
+            geom_descr['local'] = geom_descr['local'][:,:,self.pc_subsampling + self.cond_subsampling :]
 
         """
             Save local features
