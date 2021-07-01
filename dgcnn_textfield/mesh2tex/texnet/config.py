@@ -37,10 +37,10 @@ def get_models(cfg, dataset=None, device=None):
     # Create generator
     # If we are combining pointcloud, we don't want to use the conditional encoder
     # This assert statement is to ensure the config is set correctly
-    if (combined == True and z_dim == 0) or (combined == False and z_dim > 0):
-        pass
-    else:
-        raise Exception('Incorrect config.yaml file: this combination doesnt work!')
+    # if (combined == True and z_dim == 0) or (combined == False and z_dim > 0):
+        # pass
+    # else:
+        # raise Exception('Incorrect config.yaml file: this combination doesnt work!')
 
     if encoder == "idx":
         encoder = nn.Embedding(len(dataset), c_dim)

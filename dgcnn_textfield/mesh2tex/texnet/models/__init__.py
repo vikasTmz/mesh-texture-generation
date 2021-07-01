@@ -16,6 +16,7 @@ decoder_dict = {
     'each_layer_c': decoder.DecoderEachLayerC,
     'each_layer_c_larger': decoder.DecoderEachLayerCLarger,
     'each_layer_c_larger_localGEO': decoder.DecoderEachLayerCLargerLOCALGEO,
+    'each_layer_c_larger_localGEO_ImgEnc': decoder.DecoderEachLayerCLargerLOCALGEO,
     'each_layer_c_larger_localGEO_FiLM': decoder.DecoderEachLayerCLargerLOCALGEO_FiLM,
     'DecoderPE': decoder.DecoderPE,
     'DecoderPE_localGEO': decoder.DecoderPELOCALGEO,
@@ -196,17 +197,18 @@ class TextureNetwork(nn.Module):
         # initialize
         z = {'global':None, 'local': None}
         if self.encoder is not None:
-            if self.combined == False:
-                '''
-                    If we are not combining the 2 pointclouds, then we have to
-                    use the cond. encoder (either image or DGCNN)
-                '''
-                if self.encoder_type == 'resnet18':
-                    z = self.encode(condition_img)
-                elif self.encoder_type == 'imageDGCNN':
-                    z = self.encode(condition_dgcnn)
-                    z['local'] = z['local'].cuda()
-                z['global'] = z['global'].cuda()
+            # if self.combined == False:
+            '''
+                If we are not combining the 2 pointclouds, then we have to
+                use the cond. encoder (either image or DGCNN)
+            '''
+
+            if self.encoder_type == 'resnet18':
+                z = self.encode(condition_img)
+            elif self.encoder_type == 'imageDGCNN':
+                z = self.encode(condition_dgcnn)
+                z['local'] = z['local'].cuda()
+            z['global'] = z['global'].cuda()
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
 
