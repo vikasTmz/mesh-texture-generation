@@ -32,6 +32,7 @@ def get_models(cfg, dataset=None, device=None):
     combined = cfg['model']['combined']
 
     pc_subsampling = cfg['training']['pc_subsampling']
+    cond_subsampling = cfg['training']['cond_subsampling']
     texfield_subsampling = cfg['training']['texfield_subsampling']
 
     # Create generator
@@ -67,7 +68,7 @@ def get_models(cfg, dataset=None, device=None):
     generator = models.TextureNetwork(
         decoder, geometry_encoder, encoder, vae_encoder, p0_z,
         white_bg, local_geo, cfg['model']['encoder'], combined,
-        pc_subsampling, texfield_subsampling
+        pc_subsampling, cond_subsampling, texfield_subsampling
     )
 
     # Create discriminator
@@ -110,6 +111,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     path_shapes = cfg['data']['path_shapes']
     img_size = cfg['data']['img_size']
     pc_subsampling = cfg['training']['pc_subsampling']
+    cond_subsampling = cfg['training']['cond_subsampling']
     texfield_subsampling = cfg['training']['texfield_subsampling']
     pcl_knn = cfg['data']['pcl_knn']
     
@@ -128,12 +130,14 @@ def get_dataset(mode, cfg, input_sampling=True):
     # ])
 
     pcl_transform = [data.SubsamplePointcloud(pc_subsampling)]
+    cond_transform = [data.SubsamplePointcloud(cond_subsampling)]
     texfield_transform = [data.SubsamplePointcloud(texfield_subsampling)]
 
     # if pcl_knn is not None:
         # pcl_transform += [data.ComputeKNNPointcloud(pcl_knn)]
 
     pcl_transform = transforms.Compose(pcl_transform)
+    cond_transform = transforms.Compose(cond_transform)
     texfield_transform = transforms.Compose(texfield_transform)
 
     if mode == 'train':
@@ -143,7 +147,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                None, pcl_transform, 'png', 'png', random_view=True), # changed 'jpg' to 'png'
+                None, cond_transform, 'png', 'png', random_view=True), # changed 'jpg' to 'png'
         }
         mode_ = 'train'
 
@@ -154,7 +158,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                None, pcl_transform, 'png', 'png'),  # changed 'jpg' to 'png'
+                None, cond_transform, 'png', 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 
@@ -168,7 +172,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                None, pcl_transform, 'png', 'png', random_view=True),  # changed 'jpg' to 'png'
+                None, cond_transform, 'png', 'png', random_view=True),  # changed 'jpg' to 'png'
         }
 
     elif mode == 'test_eval':
@@ -181,7 +185,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                None, pcl_transform, 'png', 'png', random_view=input_sampling),
+                None, cond_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
 
@@ -195,7 +199,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
-                None, pcl_transform, 'png', 'png', random_view=input_sampling),
+                None, cond_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
 

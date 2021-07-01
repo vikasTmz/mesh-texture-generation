@@ -1,0 +1,50 @@
+method: texnet
+data:
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 128
+training:
+  out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/pointnet_3dfuture_large_samples'
+  batch_size: 1
+  model_selection_metric: loss_val
+  model_selection_mode: minimize
+  print_every: 100
+  visualize_every: 0
+  checkpoint_every: 5000
+  validate_every: 5000
+  backup_every: 5000
+  moving_average_beta: 0
+  pc_subsampling: 2048
+  cond_subsampling: 30000
+  texfield_subsampling: 2048
+  vis_fixviews: True
+  weight_pixelloss: 1.
+  weight_ganloss: 0.
+  experiment: 'conditional'
+  gradient_penalties_reg: 0.
+model:
+  decoder: each_layer_c_larger
+  encoder: #{resnet18, imageDGCNN, or leave empty}
+  geometry_encoder: resnet
+  local_geo: None #{GAUSS, ORG, SURFNORM, None, SINGLE_PASS}
+  decoder_kwargs:
+    leaky: True
+    resnet_leaky: False
+  encoder_kwargs: {}
+  geometry_encoder_kwargs: {}
+  generator_bg_kwargs: {}
+  discriminator_kwargs: {}
+  z_dim: 0
+  c_dim: 512
+  input_dim: 14 #{12, 14}
+  combined: True 
+  white_bg: False
+  model_url:
+generation:
+  batch_size: 1
+test:
+  model_file: model_best.pt
+  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/pointnet_3dfuture_large_samples/vis'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'
