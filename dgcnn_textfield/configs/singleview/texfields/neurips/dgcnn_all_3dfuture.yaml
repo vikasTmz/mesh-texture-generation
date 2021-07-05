@@ -14,8 +14,8 @@ training:
   validate_every: 5000
   backup_every: 5000
   moving_average_beta: 0
-  pc_subsampling: 2048
-  cond_subsampling: 30000
+  pc_subsampling: 1000
+  cond_subsampling: 20000
   texfield_subsampling: 2048
   vis_fixviews: True
   weight_pixelloss: 1.
