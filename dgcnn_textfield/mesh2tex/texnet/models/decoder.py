@@ -160,11 +160,8 @@ class DecoderEachLayerCLarger(nn.Module):
             cz = z
 
         p = p.type(torch.float)
-        print("CZ = ", cz.size(), z.size())
-        temp = self.fc_cz_0(cz).unsqueeze(2)
         net = self.conv_p(p)
-        print(net.size(), temp.size())
-        net = net + temp
+        net = net + self.fc_cz_0(cz).unsqueeze(2)
         net = self.block0(net)
         net = net + self.fc_cz_1(cz).unsqueeze(2)
         net = self.block1(net)
