@@ -146,16 +146,18 @@ class DecoderEachLayerCLarger(nn.Module):
         nn.init.zeros_(self.conv_out.weight)
 
     def forward(self, p, geom_descr, image_descr, **kwargs):
-        c = geom_descr['global']
-        z = image_descr['global']
 
         batch_size, D, T = p.size()
-        
-        if self.z_dim == 0:
-            # did not use cond. encoder
-            cz = c
+        z = image_descr['global']
+        if geom_descr != None:
+            c = geom_descr['global']    
+            if self.z_dim == 0:
+                # did not use cond. encoder
+                cz = c
+            else:
+                cz = torch.cat([c, z], dim=1) # concat global features
         else:
-            cz = torch.cat([c, z], dim=1) # concat global features
+            cz = z
 
         p = p.type(torch.float)
         net = self.conv_p(p)
