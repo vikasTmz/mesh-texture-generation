@@ -35,7 +35,7 @@ model:
   generator_bg_kwargs: {}
   discriminator_kwargs: {}
   z_dim: 512
-  c_dim: 512
+  c_dim: 0
   input_dim: 6 #{12, 14}
   combined: False 
   white_bg: False
