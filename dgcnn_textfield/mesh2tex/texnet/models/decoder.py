@@ -121,7 +121,6 @@ class DecoderEachLayerCLarger(nn.Module):
         self.block6 = ResnetBlockPointwise(
             hidden_size, actvn=self.resnet_actvn, eq_lr=eq_lr)
 
-        print("SETTINGS LOL  = ",c_dim + z_dim, hidden_size)
         self.fc_cz_0 = nn.Linear(c_dim + z_dim, hidden_size)
         self.fc_cz_1 = nn.Linear(c_dim + z_dim, hidden_size)
         self.fc_cz_2 = nn.Linear(c_dim + z_dim, hidden_size)
@@ -161,6 +160,7 @@ class DecoderEachLayerCLarger(nn.Module):
             cz = z
 
         p = p.type(torch.float)
+        print("CZ = ", cz.size())
         temp = self.fc_cz_0(cz).unsqueeze(2)
         net = self.conv_p(p)
         print(net.size(), temp.size())
