@@ -54,9 +54,10 @@ def get_models(cfg, dataset=None, device=None):
         c_dim=c_dim, z_dim=z_dim, **decoder_kwargs
     ).to(device)
 
-    geometry_encoder = geometry.encoder_dict[geometry_encoder](
-        c_dim=c_dim, dim=input_dim, **geometry_encoder_kwargs
-    ).to(device)
+    if geometry_encoder is not None:
+        geometry_encoder = geometry.encoder_dict[geometry_encoder](
+            c_dim=c_dim, dim=input_dim, **geometry_encoder_kwargs
+        ).to(device)
 
     if vae_encoder is not None:
         vae_encoder = models.vae_encoder_dict[vae_encoder](
