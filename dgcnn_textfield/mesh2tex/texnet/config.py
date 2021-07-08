@@ -47,7 +47,7 @@ def get_models(cfg, dataset=None, device=None):
         encoder = nn.Embedding(len(dataset), c_dim)
     elif encoder is not None:
         encoder = models.encoder_dict[encoder](
-            c_dim=c_dim, dim=input_dim, **encoder_kwargs
+            z_dim=z_dim, dim=input_dim, **encoder_kwargs
         ).to(device)
 
     decoder = models.decoder_dict[decoder](
