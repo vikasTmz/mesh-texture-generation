@@ -121,6 +121,7 @@ class TextureNetwork(nn.Module):
                                                 torch.full((batch_size, 1, nocs_normals.size()[-1]), 2).cuda() #torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda()
                                             ], dim=1)
                                     ], dim=2)
+
         geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":
@@ -212,7 +213,6 @@ class TextureNetwork(nn.Module):
         elif z is None:
             z = self.get_z_from_prior((batch_size,), sample=sample)
 
-        geom_descr = None
         x = self.decode(nocs_points, geom_descr, z)
         '''
         As we are subsampling now, we can't transform it to an image,
