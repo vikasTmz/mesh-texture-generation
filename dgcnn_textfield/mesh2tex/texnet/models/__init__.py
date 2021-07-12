@@ -118,10 +118,10 @@ class TextureNetwork(nn.Module):
                                             ], dim=1),
                                     torch.cat([
                                                 nocs_normals, # query normals
-                                                torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda()
+                                                torch.full((batch_size, 1, nocs_normals.size()[-1]), 2).cuda() #torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda()
                                             ], dim=1)
                                     ], dim=2)
-        # geom_descr = self.encode_geometry(geometry)
+        geom_descr = self.encode_geometry(geometry)
 
         if self.local_geo == "GAUSS":
             """
