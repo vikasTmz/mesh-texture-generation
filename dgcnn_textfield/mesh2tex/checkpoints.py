@@ -67,7 +67,9 @@ class CheckpointIO(object):
             for k, v in self.module_dict.items():
                 print("Start loading: %s" % k)
                 if k in out_dict:
-                    # print(out_dict[k])
+                    print(k)
+                    if k == "model_d":
+                        continue
                     v.load_state_dict(out_dict[k])
                     print("Finished: %s" % k)
                 else:
