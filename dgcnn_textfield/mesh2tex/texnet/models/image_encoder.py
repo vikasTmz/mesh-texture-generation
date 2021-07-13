@@ -7,11 +7,11 @@ from mesh2tex.geometry.pointnet import DGCNNResnetConv
 class Resnet18(nn.Module):
     ''' ResNet-18 conditioning network.
     '''
-    def __init__(self, c_dim=128, dim=6, normalize=True, use_linear=True):
+    def __init__(self, z_dim=128, dim=6, normalize=True, use_linear=True):
         ''' Initialization.
 
         Args:
-            c_dim (int): output dimension of the latent embedding
+            z_dim (int): output dimension of the latent embedding
             normalize (bool): whether the input images should be normalized
             use_linear (bool): whether a final linear layer should be used
         '''
@@ -21,11 +21,11 @@ class Resnet18(nn.Module):
         self.features = models.resnet18(pretrained=True)
         self.features.fc = nn.Sequential()
         if use_linear:
-            self.fc = nn.Linear(512, c_dim)
-        elif c_dim == 512:
+            self.fc = nn.Linear(512, z_dim)
+        elif z_dim == 512:
             self.fc = nn.Sequential()
         else:
-            raise ValueError('c_dim must be 512 if use_linear is False')
+            raise ValueError('z_dim must be 512 if use_linear is False')
 
     def forward(self, x):
         if self.normalize:
@@ -48,6 +48,6 @@ def normalize_imagenet(x):
     return x
 
 class DGCNNImageResnetConv(DGCNNResnetConv):
-  def __init__(self, c_dim=128, dim=12, hidden_dim=128):
+  def __init__(self, z_dim=128, dim=12, hidden_dim=128):
     super().__init__() 
 

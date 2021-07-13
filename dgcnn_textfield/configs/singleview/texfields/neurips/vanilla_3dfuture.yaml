@@ -1,10 +1,10 @@
 method: texnet
 data:
-  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
+  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/vanilla_3dfuture'
+  out_dir: 'out/3dfuture_chair/Vanilla/'
   batch_size: 6
   model_selection_metric: loss_val
   model_selection_mode: minimize
@@ -15,6 +15,7 @@ training:
   backup_every: 5000
   moving_average_beta: 0
   pc_subsampling: 2048
+  cond_subsampling: 0
   texfield_subsampling: 2048
   vis_fixviews: True
   weight_pixelloss: 1.

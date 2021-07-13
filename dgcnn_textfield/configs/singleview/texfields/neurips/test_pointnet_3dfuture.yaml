@@ -9,8 +9,8 @@ model:
 generation:
   batch_size: 1
 test:
-  model_file: model_240000.pt
-  vis_dir: '/home/avd/Downloads/.blender/texturefield_results/neurips/pointnet_3dfuture_large_samples/results_traindata_240000'
+  model_file: model_best.pt
+  vis_dir: '/home/avd/Downloads/.blender/texturefield_results/neurips/pointnet_3dfuture_large_samples/results_testdata_best'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
