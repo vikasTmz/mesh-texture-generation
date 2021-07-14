@@ -195,7 +195,7 @@ def get_dataset(mode, cfg, input_sampling=True):
         fields = {
             '2d': data.NOCSTextureVisualizeField(
                 'visualize/image',
-                transform_img, 'png',
+                None, 'png',
                 'png', mode_, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
