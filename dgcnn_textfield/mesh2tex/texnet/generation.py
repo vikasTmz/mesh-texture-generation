@@ -216,7 +216,7 @@ class Generator3D(object):
                 self.model.eval()
                 with torch.no_grad():
                     for i in range(0,nocs_points_.size(2),2048):
-                        sampled_indices = fg_indices_[:,i:i+2048][0,:]
+                        sampled_indices = fg_indices_[:,i:i+2048][:]
                         sampled_indices = sampled_indices.to(self.device)
                         
                         geom_repr = {
