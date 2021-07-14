@@ -425,12 +425,17 @@ class NOCSTextureField(Field):
             normals = self.transform_texture(normals)
 
         nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=remove_background)
-        print("Debugger = ",nocs.ValidIdx[0].shape, nocs.ValidIdx[1].shape, nocs.Points.shape)
-        nocs_debugger = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+        '''DEBUG'''
+        # print("Debugger = ",nocs.ValidIdx[0].shape, nocs.ValidIdx[1].shape, nocs.Points.shape)
+        nocs_indices = np.zeros(nocs.ValidIdx[0].shape)
+        index = 0
+        for i,j in zip(nocs.ValidIdx[0],nocs.ValidIdx[1]):
+            nocs_indices[index] = i * nocs_map.shape[0] + j
+        np.random.shuffle(nocs_indices)
+        '''END'''
 
         # HACK: Same step but to get pc -> texture mapping
         _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=remove_background)
-        _nocs_debugger = ds.NOCSMap(nocs_map, texture, RemoveBackground=False)
 
         if texture.dtype == np.uint8:
             texture = texture.astype(np.float32) / 255
@@ -462,9 +467,7 @@ class NOCSTextureField(Field):
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals'],
-            'nocs_debugger_points':nocs_debugger.Points.transpose(1, 0),
-            'nocs_debugger_normals':nocs_debugger.Colors.transpose(1, 0),
-            'nocs_debugger_texture':_nocs_debugger.Colors.transpose(1, 0)
+            'nocs_fg_indices': nocs_indices
             }
 
         return data

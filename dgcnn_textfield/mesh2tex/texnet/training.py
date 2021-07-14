@@ -237,9 +237,7 @@ class Trainer(BaseTrainer):
         mask = batch['2d.mask'].to(self.device)
 
         ''' DEBUG descripancy - START'''
-        nocs_points_debug = batch['2d.nocs_debugger_points'].to(self.device, dtype=torch.float)
-        nocs_normals_debug = batch['2d.nocs_debugger_normals'].to(self.device, dtype=torch.float)
-        img_real_debug = batch['2d.nocs_debugger_texture'].to(self.device, dtype=torch.float)
+        fg_indices = batch['2d.nocs_fg_indices'].to(self.device)
         ''' DEBUG descripancy - END'''
 
         mesh_repr = geometry.get_representation(batch, self.device)
@@ -249,30 +247,35 @@ class Trainer(BaseTrainer):
                             'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
 
         # Loss on fake
-        img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
-                             condition_img, condition_dgcnn)
+        bs, _, N, M = mask.size()
+        image_fake_debug = torch.zeros(bs,3,N * M)
+        image_real_debug = torch.zeros(bs,3,N * M)
+
+        for N in range(0,nocs_points.size(3),2048):
+            sampled_indices = fg_indices[:,N:N+2048]
+            img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
+                                 condition_img, condition_dgcnn)
+            image_fake_debug[:,:,sampled_indices] = img_fake
+            image_real_debug[:,:,sampled_indices] = img_real[:,:,sampled_indices]
+            img_real_ = img_real[:,:,sampled_indices]
 
         ''' DEBUG descripancy - START'''
-        torch.save(img_fake, 'img_fake.pt')
-        torch.save(img_real, 'img_real.pt')
+        # torch.save(img_fake, 'img_fake.pt')
+        # torch.save(img_real, 'img_real.pt')
         
-        bs, _, N, M = mask.size()
-        img_fake_ = torch.zeros(bs,3,N*M)
-        img_fake_[:,:,:img_fake.size(2)] = img_fake
-        img_fake_ = img_fake_.view(bs, 3, N, M)
-        img_real_ = torch.zeros(bs,3,N*M)
-        img_real_[:,:,:img_real.size(2)] = img_real
-        img_real_ = img_real_.view(bs, 3, N, M)
+        
+        image_fake_debug = image_fake_debug.view(bs, 3, N, M)
+        image_real_debug = image_real_debug.view(bs, 3, N, M)
 
-        save_image(img_fake_,'img_fake.png')
-        save_image(img_real_,'img_real.png')
+        save_image(image_fake_debug,'img_fake.png')
+        save_image(image_real_debug,'img_real.png')
         '''END'''
 
         loss_pix = 0
         loss_gan = 0
 
         if self.pix_loss is True:
-            loss_pix = self.compute_loss(img_fake, img_real)
+            loss_pix = self.compute_loss(img_fake, img_real_)
         if self.gan_loss is True:
             d_fake = model_d(img_fake, depth, mesh_repr)  # ToDo: Modify this
             loss_gan = self.compute_gan_loss(d_fake, 1)
