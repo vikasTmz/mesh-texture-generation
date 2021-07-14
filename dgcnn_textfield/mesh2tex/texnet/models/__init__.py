@@ -106,19 +106,19 @@ class TextureNetwork(nn.Module):
             #                                 condition_dgcnn['normals'], # this is actually colors
             #                                 torch.ones(batch_size, 3, nocs_normals.size()[-1]).cuda()
             #                         ], dim=2)
-
+            print()
             geometry['normals'] = torch.cat([
                                     torch.cat([
                                                 geometry['normals'], 
-                                                torch.zeros(batch_size, 1, geometry['normals'].size()[-1]).cuda()
+                                                torch.zeros(batch_size, 1, geometry['normals'].size()[-1]).to(geometry['normals'].device)
                                             ], dim=1),
                                     torch.cat([
                                                 condition_dgcnn['normals'], # this is actually colors
-                                                torch.ones(batch_size, 1, condition_dgcnn['normals'].size()[-1]).cuda()
+                                                torch.ones(batch_size, 1, condition_dgcnn['normals'].size()[-1]).to(condition_dgcnn['normals'].device)
                                             ], dim=1),
                                     torch.cat([
                                                 nocs_normals, # query normals
-                                                torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda() #torch.full((batch_size, 1, nocs_normals.size()[-1]), 2).cuda()
+                                                torch.zeros(batch_size, 1, nocs_normals.size()[-1]).to(nocs_normals.device) #torch.full((batch_size, 1, nocs_normals.size()[-1]), 2).cuda()
                                             ], dim=1)
                                     ], dim=2)
 
