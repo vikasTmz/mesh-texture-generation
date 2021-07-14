@@ -506,6 +506,7 @@ class NOCSTextureVisualizeField(Field):
         mask_all = []
         nocs_all = []
         normal_all = []
+        nocs_indices_all = []
         # _ids = [i for i in range(len(files_texture))]
         # random.shuffle(_ids)
         if self.mode == "test":
@@ -552,6 +553,15 @@ class NOCSTextureVisualizeField(Field):
 
             # Converts NOCS Map to pointcloud with color values being the surface normals
             nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+            '''DEBUG'''
+            # print("Debugger = ",nocs.ValidIdx[0].shape, nocs.ValidIdx[1].shape, nocs.Points.shape)
+            nocs_indices = np.zeros(nocs.ValidIdx[0].shape)
+            index = 0
+            for i,j in zip(nocs.ValidIdx[0],nocs.ValidIdx[1]):
+                nocs_indices[index] = i * nocs_map.shape[0] + j
+                index += 1
+            np.random.shuffle(nocs_indices)
+            '''END'''
 
             mask = (texture != [0,0,0]).astype("float")
             texture = texture.transpose(2, 0, 1)
@@ -568,12 +578,14 @@ class NOCSTextureVisualizeField(Field):
             mask_all.append(mask)
             nocs_all.append(nocs_pc)
             normal_all.append(nocs_normals)
+            nocs_indices_all.append(nocs_indices)
 
         data = {
             'img': np.stack(texture_all),
             'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
             'nocs_normals': np.stack(normal_all)
+            'nocs_fg_indices': np.stack(nocs_indices),
             }
 
         return data

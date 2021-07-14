@@ -132,7 +132,6 @@ class Generator3D(object):
         
         # ''' DEBUG descripancy - START'''
         fg_indices = batch['2d.nocs_fg_indices'].to(self.device, dtype=torch.long)
-        object_id = batch['2d.obj_names']
         # ''' DEBUG descripancy - END'''
 
         condition_img = batch['condition.img'].to(self.device)
@@ -178,6 +177,7 @@ class Generator3D(object):
                 nocs_points_ = nocs_points[j][lower:upper].to(self.device)
                 nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
                 img_real_ = img_real[j][lower:upper]
+                fg_indices_ = fg_indices[j][lower:upper].to(self.device)
                 mask_ = mask[j][lower:upper]
 
                 if len(condition_img.size()) == 1:
@@ -216,7 +216,7 @@ class Generator3D(object):
                 self.model.eval()
                 with torch.no_grad():
                     for i in range(0,nocs_points_.size(2),2048):
-                        sampled_indices = fg_indices[:,i:i+2048][0,:]
+                        sampled_indices = fg_indices_[:,i:i+2048][0,:]
                         sampled_indices = sampled_indices.to(self.device)
                         
                         geom_repr = {
