@@ -130,6 +130,11 @@ class Generator3D(object):
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
         
+        # ''' DEBUG descripancy - START'''
+        fg_indices = batch['2d.nocs_fg_indices'].to(self.device, dtype=torch.long)
+        object_id = batch['2d.obj_names']
+        # ''' DEBUG descripancy - END'''
+
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
                             'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
@@ -170,15 +175,6 @@ class Generator3D(object):
 
                 # Expand shape info to tensors
                 # for all views of the same objects
-                geom_repr = {
-                    'points': mesh_points[j][:4].expand(
-                        viewbatchsize, mesh_points.size(1),
-                        mesh_points.size(2)),
-                    'normals': mesh_normals[j][:4].expand(
-                        viewbatchsize, mesh_normals.size(1),
-                        mesh_normals.size(2)),
-                }
-
                 nocs_points_ = nocs_points[j][lower:upper].to(self.device)
                 nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
                 img_real_ = img_real[j][lower:upper]
@@ -213,31 +209,47 @@ class Generator3D(object):
                                                      condition_img.size(3)).to(self.device)
 
                 # Generate images and save
+
+                bs, _, N, M = mask_.size()
+                image_fake_debug = torch.zeros(bs,3,N * M).to(self.device)
+
                 self.model.eval()
                 with torch.no_grad():
-                    img_fake = self.model(nocs_points_, nocs_normals_, mask_,
+                    for i in range(0,nocs_points_.size(2),2048):
+                        sampled_indices = fg_indices[:,i:i+2048][0,:]
+                        sampled_indices = sampled_indices.to(self.device)
+                        
+                        geom_repr = {
+                            'points': mesh_points[j][:4].expand(
+                                viewbatchsize, mesh_points.size(1),
+                                mesh_points.size(2)),
+                            'normals': mesh_normals[j][:4].expand(
+                                viewbatchsize, mesh_normals.size(1),
+                                mesh_normals.size(2)),
+                        }
+
+                        img_fake = self.model(nocs_points_[:,:,sampled_indices], nocs_normals_[:,:,sampled_indices], mask_,
                                         geom_repr, condition_img_, condition_dgcnn_)
+
+                        image_fake_debug[:,:,sampled_indices] = img_fake
+
+
+                image_fake_debug = image_fake_debug.view(bs, 3, N, M)
 
                 '''
                     From __init__.py forward() pass
                 '''
-                bs, _, N, M = mask_.size()
-                img_fake = img_fake.view(bs, 3, N, M)
-                x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
-                img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
+                x_bg = torch.zeros_like(image_fake_debug) # ToDo : check white_bg condition
+                image_fake_debug = (mask_ * image_fake_debug) + (1 - mask_) * x_bg
 
                 if len(condition_img.size()) != 1:
-                    # save_image(
-                    #     condition_img[j].cpu(),
-                    #     os.path.join(out_dir_condition,
-                    #                  '%s.png' % (model_names[j])))
 
                     for v in range(viewbatchsize):
                         condition_img_resize = condition_img[j].cpu()
                         img_real_resize = img_real_[v].cpu().data.numpy()
                         img_real_resize = np.transpose(img_real_resize, (1, 2, 0))
                         img_real_resize = torch.from_numpy(cv2.resize(img_real_resize,(256,256),interpolation=cv2.INTER_AREA))
-                        img_fake_resize = img_fake[v].cpu().data.numpy()
+                        img_fake_resize = image_fake_debug[v].cpu().data.numpy()
                         img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
                         img_fake_resize = torch.from_numpy(cv2.resize(img_fake_resize, (256,256),interpolation=cv2.INTER_AREA))
                         print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
