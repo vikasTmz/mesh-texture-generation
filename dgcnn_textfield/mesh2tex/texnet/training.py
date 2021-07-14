@@ -408,9 +408,9 @@ class Trainer(BaseTrainer):
             saveidcond = str(j+1) + "." + str(epIt).rjust(6, '0')
             #~~~//////////
 
-            # save real images
-            save_image(img_real_,
-                       os.path.join(self.vis_dir, 'real_%i.png' % j))
+            # # save real images
+            # save_image(img_real_,
+            #            os.path.join(self.vis_dir, 'real_%i.png' % j))
 
             #~~~ saving with saveidcond, saveidfake
             # predict fake images and save
@@ -427,16 +427,32 @@ class Trainer(BaseTrainer):
             x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
             img_fake = (mask_ * img_fake.double()) + (1 - mask_) * x_bg.double()
 
-            save_image(img_fake.cpu(),
-                       os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
 
-            # save condition images
-            if len(condition_img_.size()) != 1:
-                save_image(condition_img_.cpu(),
-                           os.path.join(self.vis_dir, 'condition_%s.png' % saveidcond))
-            else:
-                np.savetxt(os.path.join(self.vis_dir, 'condition_%s.txt' % saveidcond), 
-                           condition_img_.cpu())
+            '''New Image Save method - START'''
+            condition_img_resize = condition_img_.cpu()
+            img_real_resize = img_real_.cpu().data.numpy()
+            img_real_resize = np.transpose(img_real_resize, (1, 2, 0))
+            img_real_resize = torch.from_numpy(cv2.resize(img_real_resize,(256,256),interpolation=cv2.INTER_AREA))
+            img_fake_resize = img_fake.cpu().data.numpy()
+            img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
+            img_fake_resize = torch.from_numpy(cv2.resize(img_fake_resize, (256,256),interpolation=cv2.INTER_AREA))
+            # print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
+            save_image(torch.hstack((condition_img_resize,
+                                img_real_resize.permute(2,0,1),
+                                img_fake_resize.permute(2,0,1))),
+            os.path.join(self.vis_dir,'fake_%s.png' % saveidfake))
+            '''New Image Save method - END'''
+
+            # save_image(img_fake.cpu(),
+            #            os.path.join(self.vis_dir, 'fake_%s.png' % saveidfake))
+
+            # # save condition images
+            # if len(condition_img_.size()) != 1:
+            #     save_image(condition_img_.cpu(),
+            #                os.path.join(self.vis_dir, 'condition_%s.png' % saveidcond))
+            # else:
+            #     np.savetxt(os.path.join(self.vis_dir, 'condition_%s.txt' % saveidcond), 
+            #                condition_img_.cpu())
             #---#///
 
     def update_moving_average(self):
