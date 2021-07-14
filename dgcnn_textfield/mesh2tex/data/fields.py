@@ -584,7 +584,7 @@ class NOCSTextureVisualizeField(Field):
             'img': np.stack(texture_all),
             'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
-            'nocs_normals': np.stack(normal_all)
+            'nocs_normals': np.stack(normal_all),
             'nocs_fg_indices': np.stack(nocs_indices),
             }
 
