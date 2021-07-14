@@ -235,7 +235,13 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        
+
+        ''' DEBUG descripancy - START'''
+        nocs_points_debug = batch['2d.nocs_debugger_points'].to(self.device, dtype=torch.float)
+        nocs_normals_debug = batch['2d.nocs_debugger_normals'].to(self.device, dtype=torch.float)
+        img_real_debug = batch['2d.nocs_debugger_texture'].to(self.device, dtype=torch.float)
+        ''' DEBUG descripancy - END'''
+
         mesh_repr = geometry.get_representation(batch, self.device)
         
         condition_img = batch['condition.img'].to(self.device)

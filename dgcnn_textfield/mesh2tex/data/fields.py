@@ -384,6 +384,8 @@ class NOCSTextureField(Field):
         # why random views?
         if self.random_view:
             idx_img = random.randint(0, len(files_texture)-1)
+        else:
+            idx_img = 0
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
@@ -423,8 +425,12 @@ class NOCSTextureField(Field):
             normals = self.transform_texture(normals)
 
         nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=remove_background)
+        print("Debugger = ",nocs.ValidIdx.shape, nocs.Points.shape)
+        nocs_debugger = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+
         # HACK: Same step but to get pc -> texture mapping
         _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=remove_background)
+        _nocs_debugger = ds.NOCSMap(nocs_map, texture, RemoveBackground=False)
 
         if texture.dtype == np.uint8:
             texture = texture.astype(np.float32) / 255
@@ -455,7 +461,10 @@ class NOCSTextureField(Field):
             'img': temp_data['texture'],
             'mask': mask,
             'nocs_points': temp_data[None],
-            'nocs_normals': temp_data['normals']
+            'nocs_normals': temp_data['normals'],
+            'nocs_debugger_points':nocs_debugger.Points.transpose(1, 0),
+            'nocs_debugger_normals':nocs_debugger.Colors.transpose(1, 0),
+            'nocs_debugger_texture':_nocs_debugger.Colors.transpose(1, 0)
             }
 
         return data
