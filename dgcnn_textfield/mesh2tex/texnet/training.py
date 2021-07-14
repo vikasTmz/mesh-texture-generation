@@ -237,7 +237,7 @@ class Trainer(BaseTrainer):
         mask = batch['2d.mask'].to(self.device)
 
         ''' DEBUG descripancy - START'''
-        fg_indices = batch['2d.nocs_fg_indices'].to(self.device)
+        fg_indices = batch['2d.nocs_fg_indices'].to(self.device, dtype=torch.long)
         ''' DEBUG descripancy - END'''
 
         mesh_repr = geometry.get_representation(batch, self.device)
