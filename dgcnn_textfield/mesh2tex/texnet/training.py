@@ -251,7 +251,7 @@ class Trainer(BaseTrainer):
         image_fake_debug = torch.zeros(bs,3,N * M)
         image_real_debug = torch.zeros(bs,3,N * M)
 
-        for N in range(0,nocs_points.size(3),2048):
+        for N in range(0,nocs_points.size(2),2048):
             sampled_indices = fg_indices[:,N:N+2048]
             img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
                                  condition_img, condition_dgcnn)
