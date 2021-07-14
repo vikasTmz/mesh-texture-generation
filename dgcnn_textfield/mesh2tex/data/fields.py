@@ -431,7 +431,7 @@ class NOCSTextureField(Field):
         index = 0
         for i,j in zip(nocs.ValidIdx[0],nocs.ValidIdx[1]):
             nocs_indices[index] = i * nocs_map.shape[0] + j
-        np.random.shuffle(nocs_indices)
+        # np.random.shuffle(nocs_indices)
         print(nocs_indices)
         '''END'''
 
