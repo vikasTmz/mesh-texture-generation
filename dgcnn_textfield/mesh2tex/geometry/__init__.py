@@ -13,7 +13,6 @@ encoder_dict = {
 def get_representation(batch, device=None):
     mesh_points = batch['pointcloud'].to(device)
     mesh_normals = batch['pointcloud.normals'].to(device)
-    print(mesh_points.shape, mesh_normals.shape)
     geom_repr = {
         'points': mesh_points,
         'normals': mesh_normals,
