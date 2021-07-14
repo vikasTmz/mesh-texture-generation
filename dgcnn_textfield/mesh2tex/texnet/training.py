@@ -238,6 +238,7 @@ class Trainer(BaseTrainer):
 
         ''' DEBUG descripancy - START'''
         fg_indices = batch['2d.nocs_fg_indices'].to(self.device, dtype=torch.long)
+        object_id = batch['2d.obj_names']
         ''' DEBUG descripancy - END'''
         
         condition_img = batch['condition.img'].to(self.device)
@@ -267,8 +268,8 @@ class Trainer(BaseTrainer):
         image_fake_debug = image_fake_debug.view(bs, 3, N, M)
         image_real_debug = image_real_debug.view(bs, 3, N, M)
 
-        save_image(image_fake_debug,'img_fake.png')
-        save_image(image_real_debug,'img_real.png')
+        save_image(image_fake_debug,'img_fake_%s.png'%(object_id[0,:]))
+        save_image(image_real_debug,'img_real_%s.png'%(object_id[0,:]))
         '''END'''
 
         loss_pix = 0

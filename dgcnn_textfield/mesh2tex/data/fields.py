@@ -381,6 +381,8 @@ class NOCSTextureField(Field):
         files_normal = glob.glob(os.path.join(folder_img, '*_normal.%s' % self.extension_nocs))
         files_normal.sort()
 
+        object_id = model_path.split('/')[-1]
+
         # why random views?
         if self.random_view:
             idx_img = random.randint(0, len(files_texture)-1)
@@ -468,7 +470,8 @@ class NOCSTextureField(Field):
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals'],
-            'nocs_fg_indices': nocs_indices
+            'nocs_fg_indices': nocs_indices,
+            'obj_names':object_id
             }
 
         return data
