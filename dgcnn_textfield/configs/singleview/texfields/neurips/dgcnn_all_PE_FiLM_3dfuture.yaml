@@ -8,7 +8,7 @@ training:
   batch_size: 1
   model_selection_metric: loss_val
   model_selection_mode: minimize
-  print_every: 10000
+  print_every: 2
   visualize_every: 0
   checkpoint_every: 5000
   validate_every: 5000
