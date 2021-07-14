@@ -221,14 +221,14 @@ class Trainer(BaseTrainer):
         model_d = self.model_d
         model_g = self.model_g
 
-        model_d.eval()
-        model_g.eval()
+        model_d.train()
+        model_g.train()
 
-        # if self.multi_gpu:
-        #     model_d = nn.DataParallel(model_d)
-        #     model_g = nn.DataParallel(model_g)
+        if self.multi_gpu:
+            model_d = nn.DataParallel(model_d)
+            model_g = nn.DataParallel(model_g)
 
-        # self.optimizer_g.zero_grad()
+        self.optimizer_g.zero_grad()
 
         # Get data
         nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
@@ -252,16 +252,15 @@ class Trainer(BaseTrainer):
         ''' DEBUG descripancy - END'''
 
         ''' DEBUG descripancy - START'''
-        with torch.no_grad():
-            for i in range(0,nocs_points.size(2),2048):
-                sampled_indices = fg_indices[:,i:i+2048][0,:]
-                sampled_indices = sampled_indices.to(self.device)
-                mesh_repr = geometry.get_representation(batch, self.device)
-                img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
-                                     condition_img, condition_dgcnn)
-                image_fake_debug[:,:,sampled_indices] = img_fake
-                image_real_debug[:,:,sampled_indices] = img_real[:,:,sampled_indices]
-                img_real_ = img_real[:,:,sampled_indices]
+        for i in range(0,nocs_points.size(2),2048):
+            sampled_indices = fg_indices[:,i:i+2048][0,:]
+            sampled_indices = sampled_indices.to(self.device)
+            mesh_repr = geometry.get_representation(batch, self.device)
+            img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
+                                 condition_img, condition_dgcnn)
+            image_fake_debug[:,:,sampled_indices] = img_fake
+            image_real_debug[:,:,sampled_indices] = img_real[:,:,sampled_indices]
+            img_real_ = img_real[:,:,sampled_indices]
         img_real = img_real_
         ''' DEBUG descripancy - END'''
 
@@ -291,10 +290,10 @@ class Trainer(BaseTrainer):
 
         # weighting
         loss = self.w_pix * loss_pix + self.w_gan * loss_gan
-        # loss.backward()
+        loss.backward()
 
-        # # Gradient step
-        # self.optimizer_g.step()
+        # Gradient step
+        self.optimizer_g.step()
 
         # Update moving average
         # self.update_moving_average()
