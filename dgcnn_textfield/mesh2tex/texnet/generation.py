@@ -252,7 +252,7 @@ class Generator3D(object):
                         img_fake_resize = image_fake_debug[v].cpu().data.numpy()
                         img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
                         img_fake_resize = torch.from_numpy(cv2.resize(img_fake_resize, (256,256),interpolation=cv2.INTER_AREA))
-                        print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
+                        print("L1 at generation = ",torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
                         save_image(torch.hstack((condition_img_resize,
                                             img_real_resize.permute(2,0,1),
                                             img_fake_resize.permute(2,0,1)))

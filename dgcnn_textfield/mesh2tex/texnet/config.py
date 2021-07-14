@@ -145,7 +145,7 @@ def get_dataset(mode, cfg, input_sampling=True):
         fields = {
             '2d': data.NOCSTextureField(
                 'image', None, texfield_transform,'png',
-                'png', random_view=False),
+                'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image', 
                 None, cond_transform, 'png', 'png', random_view=True), # changed 'jpg' to 'png'
