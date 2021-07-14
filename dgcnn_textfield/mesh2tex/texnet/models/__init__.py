@@ -96,7 +96,6 @@ class TextureNetwork(nn.Module):
                 If we are combining the 2 pointclouds + query, concat the conditional pointclouds (and colors)
                 to the geometery pointcloud (and normals)
             """
-            print("points= ", condition_dgcnn['points'].size(), nocs_points.size(), geometry['points'].size(), batch_size)
             geometry['points'] = torch.cat([
                                                 geometry['points'],
                                                 condition_dgcnn['points'],
@@ -107,7 +106,7 @@ class TextureNetwork(nn.Module):
             #                                 condition_dgcnn['normals'], # this is actually colors
             #                                 torch.ones(batch_size, 3, nocs_normals.size()[-1]).cuda()
             #                         ], dim=2)
-            print("normals= ", condition_dgcnn['normals'].size(), nocs_normals.size(), geometry['normals'].size(), batch_size)
+
             geometry['normals'] = torch.cat([
                                     torch.cat([
                                                 geometry['normals'], 

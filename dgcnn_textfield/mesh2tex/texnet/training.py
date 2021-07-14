@@ -239,8 +239,6 @@ class Trainer(BaseTrainer):
         ''' DEBUG descripancy - START'''
         fg_indices = batch['2d.nocs_fg_indices'].to(self.device, dtype=torch.long)
         ''' DEBUG descripancy - END'''
-
-        mesh_repr = geometry.get_representation(batch, self.device)
         
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
@@ -254,6 +252,7 @@ class Trainer(BaseTrainer):
         for N in range(0,nocs_points.size(2),2048):
             sampled_indices = fg_indices[:,N:N+2048][0,:]
             sampled_indices = sampled_indices.to(self.device)
+            mesh_repr = geometry.get_representation(batch, self.device)
             img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
                                  condition_img, condition_dgcnn)
             image_fake_debug[:,:,sampled_indices] = img_fake
