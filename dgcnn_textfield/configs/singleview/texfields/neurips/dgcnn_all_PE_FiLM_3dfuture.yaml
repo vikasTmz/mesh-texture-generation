@@ -1,10 +1,10 @@
 method: texnet
 data:
-  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  path_shapes: /media/andy/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: 'out/3dfuture_chair/dgcnn_all_PE_FiLM_3dfuture'
+  out_dir: '/media/andy/out/3dfuture_chair/neurips/dgcnn_all_PE_FiLM_3dfuture'
   batch_size: 6
   model_selection_metric: loss_val
   model_selection_mode: minimize
