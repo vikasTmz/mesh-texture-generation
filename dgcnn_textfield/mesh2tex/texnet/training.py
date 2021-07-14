@@ -253,7 +253,7 @@ class Trainer(BaseTrainer):
 
         for N in range(0,nocs_points.size(2),2048):
             sampled_indices = fg_indices[:,N:N+2048]
-            print(nocs_points.size())
+            print(sampled_indices.size())
             img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
                                  condition_img, condition_dgcnn)
             image_fake_debug[:,:,sampled_indices] = img_fake
