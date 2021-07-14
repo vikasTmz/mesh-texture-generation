@@ -425,7 +425,7 @@ class NOCSTextureField(Field):
             normals = self.transform_texture(normals)
 
         nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=remove_background)
-        print("Debugger = ",nocs.ValidIdx.shape, nocs.Points.shape)
+        print("Debugger = ",nocs.ValidIdx[0].shape, nocs.ValidIdx[1].shape, nocs.Points.shape)
         nocs_debugger = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
 
         # HACK: Same step but to get pc -> texture mapping
