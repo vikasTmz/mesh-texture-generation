@@ -253,7 +253,6 @@ class Trainer(BaseTrainer):
             for i in range(0,nocs_points.size(2),2048):
                 sampled_indices = fg_indices[:,i:i+2048][0,:]
                 sampled_indices = sampled_indices.to(self.device)
-                # print(sampled_indices)
                 mesh_repr = geometry.get_representation(batch, self.device)
                 img_fake = model_g(nocs_points[:,:,sampled_indices], nocs_normals[:,:,sampled_indices], mask, mesh_repr,
                                      condition_img, condition_dgcnn)
