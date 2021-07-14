@@ -429,11 +429,11 @@ class NOCSTextureField(Field):
         # print("Debugger = ",nocs.ValidIdx[0].shape, nocs.ValidIdx[1].shape, nocs.Points.shape)
         nocs_indices = np.zeros(nocs.ValidIdx[0].shape)
         index = 0
-        print(nocs.ValidIdx[0])
+        print(nocs.ValidIdx[0],nocs.ValidIdx[1])
         for i,j in zip(nocs.ValidIdx[0],nocs.ValidIdx[1]):
             nocs_indices[index] = i * nocs_map.shape[0] + j
         # np.random.shuffle(nocs_indices)
-        print(nocs_indices)
+        # print(nocs_indices)
         '''END'''
 
         # HACK: Same step but to get pc -> texture mapping
