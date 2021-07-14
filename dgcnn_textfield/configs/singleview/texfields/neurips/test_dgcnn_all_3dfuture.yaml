@@ -10,7 +10,7 @@ generation:
   batch_size: 1
 test:
   model_file: model_235000.pt
-  vis_dir: '/media/andy/texturefield_results/neurips/dgcnn_all_3dfuture/results_235000_updatedvisualization/train'
+  vis_dir: '/media/andy/texturefield_results/neurips/dgcnn_all_3dfuture/results_235000_updatedvisualization/test'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
