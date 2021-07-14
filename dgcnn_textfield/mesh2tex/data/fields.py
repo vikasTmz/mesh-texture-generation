@@ -552,7 +552,7 @@ class NOCSTextureVisualizeField(Field):
                 normals = self.transform_texture(normals)
 
             # Converts NOCS Map to pointcloud with color values being the surface normals
-            nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
+            nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=True)
             '''DEBUG'''
             # print("Debugger = ",nocs.ValidIdx[0].shape, nocs.ValidIdx[1].shape, nocs.Points.shape)
             nocs_indices = np.zeros(nocs.ValidIdx[0].shape)
@@ -585,7 +585,7 @@ class NOCSTextureVisualizeField(Field):
             'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
             'nocs_normals': np.stack(normal_all),
-            'nocs_fg_indices': np.stack(nocs_indices),
+            'nocs_fg_indices': np.stack(nocs_indices_all),
             }
 
         return data
