@@ -249,7 +249,7 @@ class Trainer(BaseTrainer):
         # Loss on fake
         bs, _, N, M = mask.size()
         image_fake_debug = torch.zeros(bs,3,N * M).to(self.device)
-        image_real_debug = torch.zeros(bs,3,N * M).to(self.device)
+        image_real_debug = torch.zeros(bs,3,N * M).to(self.device, dtype=img_real.dtype)
 
         for N in range(0,nocs_points.size(2),2048):
             sampled_indices = fg_indices[:,N:N+2048][0,:]
