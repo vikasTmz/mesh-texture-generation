@@ -260,7 +260,8 @@ class Trainer(BaseTrainer):
                                  condition_img, condition_dgcnn)
             image_fake_debug[:,:,sampled_indices] = img_fake
             image_real_debug[:,:,sampled_indices] = img_real[:,:,sampled_indices]
-            img_real_ = img_real[:,:,sampled_indices]
+            img_real = img_real[:,:,sampled_indices]
+        img_real = img_real_
         ''' DEBUG descripancy - END'''
 
         # ORIGINAL
