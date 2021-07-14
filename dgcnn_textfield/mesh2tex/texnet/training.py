@@ -265,7 +265,7 @@ class Trainer(BaseTrainer):
         # torch.save(img_real, 'img_real.pt')
         
         print(image_fake_debug.size())
-        image_fake_debug = image_fake_debug.view(bs, 3, N, M)
+        image_fake_debug = torch.reshape(image_fake_debug,(bs, 3, N, M))#image_fake_debug.view(bs, 3, N, M)
         image_real_debug = image_real_debug.view(bs, 3, N, M)
 
         save_image(image_fake_debug,'img_fake.png')
