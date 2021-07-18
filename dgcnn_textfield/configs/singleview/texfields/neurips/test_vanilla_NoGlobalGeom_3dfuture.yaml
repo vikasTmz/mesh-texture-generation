@@ -1,0 +1,16 @@
+method: texnet
+inherit_from: configs/singleview/texfields/neurips/vanilla_NoGlobalGeom_3dfuture.yaml
+data:
+  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 128
+model:
+  model_url: 
+generation:
+  batch_size: 6
+test:
+  model_file: model_best.pt
+  vis_dir: '/home/avd/Downloads/.blender/texturefield_results/neurips/vanilla_NoGlobalGeom_3dfuture/results_train_testdata_best'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'

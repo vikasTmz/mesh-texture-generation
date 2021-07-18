@@ -1,0 +1,49 @@
+method: texnet
+data:
+  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 256
+training:
+  out_dir: 'out/3dfuture_chair/dgcnn_all_3dfuture'
+  batch_size: 1
+  model_selection_metric: loss_val
+  model_selection_mode: minimize
+  print_every: 100
+  visualize_every: 2000
+  checkpoint_every: 5000
+  validate_every: 5000
+  backup_every: 30000
+  moving_average_beta: 0
+  pc_subsampling: 2048
+  texfield_subsampling: 2048
+  vis_fixviews: True
+  weight_pixelloss: 1.
+  weight_ganloss: 0.
+  experiment: 'conditional'
+  gradient_penalties_reg: 0.
+model:
+  decoder: each_layer_c_larger_localGEO #each_layer_c_larger_localGEO_FiLM
+  encoder: #{resnet18, imageDGCNN, or leave empty}
+  geometry_encoder: DGCNNresnet
+  local_geo: SINGLE_PASS #{GAUSS, ORG, SURFNORM, None, SINGLE_PASS}
+  decoder_kwargs:
+    leaky: True
+    resnet_leaky: False
+  encoder_kwargs: {}
+  geometry_encoder_kwargs: {}
+  generator_bg_kwargs: {}
+  discriminator_kwargs: {}
+  z_dim: 0
+  c_dim: 512
+  input_dim: 14 #{12, 14}
+  combined: True
+  white_bg: False
+  model_url:
+generation:
+  batch_size: 1
+test:
+  model_file: model_best.pt
+  vis_dir: 'out/3dfuture_chair/dgcnn_all_3dfuture/test_vis'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'
