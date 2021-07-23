@@ -15,6 +15,7 @@ def get_models(cfg, dataset=None, device=None):
     encoder = cfg['model']['encoder']
     decoder = cfg['model']['decoder']
     geometry_encoder = cfg['model']['geometry_encoder']
+    conditioning_encoder = cfg['model']['conditioning_encoder']
     vae_encoder = cfg['model']['vae_encoder']
     discriminator = cfg['model']['discriminator']
 
@@ -59,6 +60,11 @@ def get_models(cfg, dataset=None, device=None):
             c_dim=c_dim, dim=input_dim, **geometry_encoder_kwargs
         ).to(device)
 
+    if conditioning_encoder is not None:
+        conditioning_encoder = geometry.encoder_dict[conditioning_encoder](
+            c_dim=c_dim, dim=input_dim, **geometry_encoder_kwargs
+        ).to(device)
+
     if vae_encoder is not None:
         vae_encoder = models.vae_encoder_dict[vae_encoder](
             img_size=img_size, c_dim=c_dim, z_dim=z_dim, **vae_encoder_kwargs
@@ -67,7 +73,7 @@ def get_models(cfg, dataset=None, device=None):
     p0_z = get_prior_z(cfg, device)
 
     generator = models.TextureNetwork(
-        decoder, geometry_encoder, encoder, vae_encoder, p0_z,
+        decoder, geometry_encoder, conditioning_encoder, encoder, vae_encoder, p0_z,
         white_bg, local_geo, cfg['model']['encoder'], combined,
         pc_subsampling, cond_subsampling, texfield_subsampling
     )
@@ -93,11 +99,11 @@ def get_optimizers(models, cfg):
 
     lr_g = cfg['training']['lr_g']
     lr_d = cfg['training']['lr_d']
-    optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g)
-    optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d)
+    # optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g)
+    # optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d)
 
-    #optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g, weight_decay=1E-5)
-    #optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d, weight_decay=1E-5)
+    optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g, weight_decay=1E-5)
+    optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d, weight_decay=1E-5)
 
 
     optimizers = {

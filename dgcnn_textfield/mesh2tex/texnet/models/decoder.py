@@ -1262,43 +1262,43 @@ class DecoderPELOCALGEO_FiLM_BN(nn.Module):
 
 
         self.fc_cz_0 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
 
         self.fc_cz_1 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
 
         self.fc_cz_2 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
 
         self.fc_cz_3 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
 
         self.fc_cz_4 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
 
         self.fc_cz_5 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
 
         self.fc_cz_6 = nn.Sequential(
-            nn.Linear(512 + 128, hidden_size*2),
+            nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),
             nn.Linear(hidden_size * 2, hidden_size * 2)
         )
@@ -1369,7 +1369,6 @@ class DecoderPELOCALGEO_FiLM_BN(nn.Module):
         encoding = encoding.permute(0, 2, 1)
         encdim = encoding.shape
         encoding = torch.reshape(encoding, (encdim[0]*encdim[1], encdim[2]))
-
 
         #calculate gammas and betas for each resnet block
         # transform back to dimensions batch, features, samplesize

@@ -35,10 +35,10 @@ vae_encoder_dict = {
 
 
 class TextureNetwork(nn.Module):
-    def __init__(self, decoder, geometry_encoder, encoder=None,
+    def __init__(self, decoder, geometry_encoder, conditioning_encoder=None, encoder=None,
                  vae_encoder=None, p0_z=None, white_bg=False, 
                  local_geo=None, encoder_type=None, combined=False,
-                 pc_subsampling=None,cond_subsampling=None,texfield_subsampling=None):
+                 pc_subsampling=None, cond_subsampling=None, texfield_subsampling=None):
         super().__init__()
         
         if p0_z is None:
@@ -47,6 +47,7 @@ class TextureNetwork(nn.Module):
         self.decoder = decoder
         self.encoder = encoder
         self.geometry_encoder = geometry_encoder
+        self.conditioning_encoder = conditioning_encoder
         self.vae_encoder = vae_encoder
         self.p0_z = p0_z
         self.white_bg = white_bg
@@ -80,6 +81,68 @@ class TextureNetwork(nn.Module):
                 output image
         """
 
+        def retrieve_local_encodings(geom_descr, start):
+            '''
+                Get the local encodings for the query points
+            '''
+            ''' ToDo: update the tensor names
+            if self.local_geo == "GAUSS":
+                """
+                    Gaussian weighting
+                """
+                sigma = 0.0134
+                geoLOCALdim = geom_descr['local'].size()[1]
+
+                r_xyz1 = torch.sum(nocs_points * nocs_points, dim=1, keepdim=True)  # (B,N,1)
+                r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
+                mul = torch.matmul(geometry['points'].permute(0,2,1), nocs_points)         # (B,M,N)
+                dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
+                
+                gauss = torch.exp((-1)*(dist/sigma**2))
+                gauss = gauss.permute(0, 2, 1)
+                geolocal = geom_descr['local'].permute(0, 2, 1)
+                geolocal = torch.matmul(gauss, geolocal)
+                geom_descr['local'] = geolocal.permute(0, 2, 1)
+
+            elif self.local_geo == "ORG":
+                """
+                    Euclidean distance search
+                """
+                r_xyz1 = torch.sum(nocs_points * nocs_points, dim=1, keepdim=True)  # (B,N,1)
+                r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
+                mul = torch.matmul(geometry['points'].permute(0,2,1), nocs_points)         # (B,M,N)
+                dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
+                shortest = torch.argmin(dist, dim=1)
+                geoLOCALdim = geom_descr['local'].size()[1]
+                shortest= torch.unsqueeze(shortest, 1)
+                shortest = shortest.repeat(1, geoLOCALdim, 1)
+                geom_descr['local'] = torch.gather(geom_descr['local'], 2, shortest)
+
+            elif self.local_geo == "SURFNORM":
+                """
+                    Use precomputed surface normals of NOCS pointcloud and get local
+                    embedding by running DGCNN again
+                """
+                # ToDo -> with torch.no_grad(): should we disable gradient calculation
+                # for this part?  and set requires_grad=True for nocs_geom_descr['local']
+                nocs_geometry = {
+                                'points':nocs_points, 
+                                'normals': torch.cat([
+                                        nocs_normals,
+                                        torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
+                                    ], dim=1)
+                                }
+                nocs_geom_descr = self.encode_geometry(nocs_geometry)
+                geom_descr['local'] = nocs_geom_descr['local']
+            '''
+            if self.local_geo == "SINGLE_PASS":
+                """
+                    This is when query points are fed to combined DGCNN
+                """
+                geom_descr['local'] = geom_descr['local'][:,:,start :]
+
+            return geom_descr
+
         batch_size, _, N, M = mask.size()
 
         """
@@ -91,7 +154,7 @@ class TextureNetwork(nn.Module):
         """
 
         # Get Shape embeddings (global and local)
-        if self.combined:
+        if self.combined and self.conditioning_encoder is None:
             """
                 If we are combining the 2 pointclouds + query, concat the conditional pointclouds (and colors)
                 to the geometery pointcloud (and normals)
@@ -102,11 +165,7 @@ class TextureNetwork(nn.Module):
                                                 condition_dgcnn['points'],
                                                 nocs_points  # query points
                                             ], dim=2)
-            # geometry['normals'] = torch.cat([
-            #                                 geometry['normals'],
-            #                                 condition_dgcnn['normals'], # this is actually colors
-            #                                 torch.ones(batch_size, 3, nocs_normals.size()[-1]).cuda()
-            #                         ], dim=2)
+
             geometry['normals'] = torch.cat([
                                     torch.cat([
                                                 geometry['normals'], 
@@ -118,66 +177,53 @@ class TextureNetwork(nn.Module):
                                             ], dim=1),
                                     torch.cat([
                                                 nocs_normals, # query normals
-                                                torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda() #torch.full((batch_size, 1, nocs_normals.size()[-1]), 2).cuda()
+                                                torch.zeros(batch_size, 1, nocs_normals.size()[-1]).cuda()
                                             ], dim=1)
                                     ], dim=2)
+            start_index = self.pc_subsampling + self.cond_subsampling
+
+        # Separate DGCNNs
+        elif self.combined == False and self.conditioning_encoder is not None:
+            '''combined geometry points and query points for the geometry DGCNN'''
+            geometry['points'] = torch.cat([
+                                                geometry['points'],
+                                                nocs_points  # query points
+                                            ], dim=2)
+            geometry['normals'] = torch.cat([
+                                                geometry['normals'], 
+                                                nocs_normals # query normals
+                                    ], dim=2)
+
+            '''combined condition points and query points for the condition DGCNN'''
+            condition_dgcnn['points'] = torch.cat([
+                                                condition_dgcnn['points'],
+                                                nocs_points  # query points
+                                            ], dim=2)
+            condition_dgcnn['normals'] = torch.cat([
+                                                condition_dgcnn['normals'], 
+                                                nocs_normals # query normals
+                                    ], dim=2)
+
+            start_index = self.pc_subsampling
+
+            condition_descr = self.conditioning_encoder(condition_dgcnn)
+            condition_descr = retrieve_local_encodings(condition_descr, self.cond_subsampling)
+
 
         geom_descr = self.encode_geometry(geometry)
+        geom_descr = retrieve_local_encodings(geom_descr, start_index)
 
-        if self.local_geo == "GAUSS":
-            """
-                Gaussian weighting
-            """
-            sigma = 0.0134
-            geoLOCALdim = geom_descr['local'].size()[1]
-
-            r_xyz1 = torch.sum(nocs_points * nocs_points, dim=1, keepdim=True)  # (B,N,1)
-            r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
-            mul = torch.matmul(geometry['points'].permute(0,2,1), nocs_points)         # (B,M,N)
-            dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
-            
-            gauss = torch.exp((-1)*(dist/sigma**2))
-            gauss = gauss.permute(0, 2, 1)
-            geolocal = geom_descr['local'].permute(0, 2, 1)
-            geolocal = torch.matmul(gauss, geolocal)
-            geom_descr['local'] = geolocal.permute(0, 2, 1)
-
-        elif self.local_geo == "ORG":
-            """
-                Euclidean distance search
-            """
-            r_xyz1 = torch.sum(nocs_points * nocs_points, dim=1, keepdim=True)  # (B,N,1)
-            r_xyz2 = torch.sum(geometry['points'] * geometry['points'], dim=1, keepdim=True)  # (B,M,1)        
-            mul = torch.matmul(geometry['points'].permute(0,2,1), nocs_points)         # (B,M,N)
-            dist = r_xyz2.permute(0,2,1) - 2 * mul + r_xyz1
-            shortest = torch.argmin(dist, dim=1)
-            geoLOCALdim = geom_descr['local'].size()[1]
-            shortest= torch.unsqueeze(shortest, 1)
-            shortest = shortest.repeat(1, geoLOCALdim, 1)
-            geom_descr['local'] = torch.gather(geom_descr['local'], 2, shortest)
-
-        elif self.local_geo == "SURFNORM":
-            """
-                Use precomputed surface normals of NOCS pointcloud and get local
-                embedding by running DGCNN again
-            """
-            # ToDo -> with torch.no_grad(): should we disable gradient calculation
-            # for this part?  and set requires_grad=True for nocs_geom_descr['local']
-            nocs_geometry = {
-                            'points':nocs_points, 
-                            'normals': torch.cat([
-                                    nocs_normals,
-                                    torch.ones(batch_size, 1, nocs_normals.size()[-1]).cuda()
+        if self.conditioning_encoder is not None:
+            # ToDo: should we concat geom and cond encodings or add them before
+            # feeding them to FiLM
+            geom_descr['global'] = torch.cat([
+                                    geom_descr['global'], condition_descr['global']
                                 ], dim=1)
-                            }
-            nocs_geom_descr = self.encode_geometry(nocs_geometry)
-            geom_descr['local'] = nocs_geom_descr['local']
+            geom_descr['local'] = torch.cat([
+                                    geom_descr['local'], condition_descr['local']
+                                ], dim=1)
 
-        elif self.local_geo == "SINGLE_PASS":
-            """
-                This is when query points are fed to combined DGCNN
-            """
-            geom_descr['local'] = geom_descr['local'][:,:,self.pc_subsampling + self.cond_subsampling :]
+
 
         """
             Save local features
@@ -198,6 +244,9 @@ class TextureNetwork(nn.Module):
         # initialize
         z = {'global':None, 'local': None}
         if self.encoder is not None:
+            '''
+                Image Encoder section
+            '''
             # if self.combined == False:
             '''
                 If we are not combining the 2 pointclouds, then we have to
