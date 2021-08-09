@@ -6,7 +6,7 @@ import trimesh
 import imageio
 from mesh2tex.data.core import Field
 
-from tk3dv.nocstools import datastructures as ds 
+from tk3dv.nocstools import datastructures as ds
 
 # Make sure loading xlr works
 imageio.plugins.freeimage.download()
@@ -44,6 +44,7 @@ class MeshField(Field):
         complete = (self.folder_name in files)
         return complete
 
+
 # Image field
 class ImagesField(Field):
     def __init__(self, folder_name, transform=None,
@@ -60,7 +61,7 @@ class ImagesField(Field):
         files = glob.glob(os.path.join(folder, '*_texture.%s' % self.extension))
         files.sort()
         if self.random_view:
-            idx_img = random.randint(0, len(files)-1)
+            idx_img = random.randint(0, len(files) - 1)
         else:
             idx_img = 0
         filename = files[idx_img]
@@ -70,7 +71,7 @@ class ImagesField(Field):
 
         if len(image.shape) == 2:
             image = image.reshape(image.shape[0], image.shape[1], 1)
-            #image = np.concatenate([image, image, image], dim=2)
+            # image = np.concatenate([image, image, image], dim=2)
             image = np.concatenate([image, image, image], axis=2)
 
         if image.shape[2] == 4:
@@ -95,11 +96,12 @@ class ImagesField(Field):
         # TODO: check camera
         return complete
 
+
 # Image field
 class NOCSConditionalImagesField(Field):
     def __init__(self, folder_name, transform_texture=None, transform_nocs=None,
                  extension_texture='jpg', extension_nocs='png', random_view=True,
-                 imageio_kwargs=dict()):
+                 cond_view=None, imageio_kwargs=dict()):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
         self.transform_nocs = transform_nocs
@@ -107,6 +109,7 @@ class NOCSConditionalImagesField(Field):
         self.extension_nocs = extension_nocs
         self.random_view = random_view
         self.imageio_kwargs = dict()
+        self.cond_view = cond_view
 
     def load(self, model_path, idx):
         folder_img = os.path.join(model_path, self.folder_name)
@@ -118,7 +121,9 @@ class NOCSConditionalImagesField(Field):
         if self.random_view:
             object_id = model_path.split('/')[-1]
             random.seed(object_id)
-            idx_img = random.randint(0, len(files_texture)-1)
+            idx_img = random.randint(0, len(files_texture) - 1)
+        elif self.cond_view is not None:
+            idx_img = self.cond_view
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
@@ -126,29 +131,35 @@ class NOCSConditionalImagesField(Field):
         texture = imageio.imread(filename_texture, **self.imageio_kwargs)
         texture = np.asarray(texture)
         if texture.shape[2] == 4:
-            texture = texture[:,:,:3]
+            texture = texture[:, :, :3]
 
         nocs_map = imageio.imread(filename_nocs, **self.imageio_kwargs)
         nocs_map = np.asarray(nocs_map)
         if nocs_map.shape[2] == 4:
-            nocs_map = nocs_map[:,:,:3]
+            nocs_map = nocs_map[:, :, :3]
 
         if texture.dtype == np.uint8:
             texture = texture.astype(np.float32) / 255
         else:
             texture = texture.astype(np.float32)
 
+        #breakpoint()
         if self.transform_texture is not None:
             texture = self.transform_texture(texture)
+
+        ### TEMP !!! \\\
+        # if self.transform_texture is not None:
+        #     nocs_map = self.transform_texture(nocs_map)
+        ### ///
 
         # Converts NOCS Map to pointcloud with color values being the texture
         nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=True)
 
         texture = texture.transpose(2, 0, 1)
 
-        #transpose NOCS PC
+        # transpose NOCS PC
         temp_data = {None: nocs.Points.transpose(1, 0),
-                    'normals': nocs.Colors.transpose(1, 0)}
+                     'normals': nocs.Colors.transpose(1, 0)}
 
         if self.transform_nocs is not None:
             temp_data = self.transform_nocs(temp_data)
@@ -165,6 +176,7 @@ class NOCSConditionalImagesField(Field):
         complete = (self.folder_name in files)
         # TODO: check camera
         return complete
+
 
 # 3D Fields
 class PointCloudField(Field):
@@ -223,10 +235,10 @@ class DepthImageVisualizeField(Field):
         files_depth = glob.glob(os.path.join(folder_depth, '*.%s' % self.extension_depth))
         files_depth.sort()
         if self.random_view:
-            idx_img = random.randint(0, len(files_img)-1)
+            idx_img = random.randint(0, len(files_img) - 1)
         else:
             idx_img = 0
-        
+
         image_all = []
         depth_all = []
         Rt = []
@@ -240,14 +252,14 @@ class DepthImageVisualizeField(Field):
 
             image = imageio.imread(filename_img, **self.imageio_kwargs)
             image = np.asarray(image)
-            
+
             if image.shape[2] == 4:
-                image = image[:,:,:3]
+                image = image[:, :, :3]
 
             depth = imageio.imread(filename_depth, **self.imageio_kwargs)
 
             depth = np.asarray(depth)
-            
+
             if image.dtype == np.uint8:
                 image = image.astype(np.float32) / 255
             else:
@@ -272,12 +284,13 @@ class DepthImageVisualizeField(Field):
         data = {
             'img': np.stack(image_all),
             'depth': np.stack(depth_all)
-            }
+        }
 
         data['world_mat'] = np.stack(Rt)
         data['camera_mat'] = np.stack(K)
 
         return data
+
 
 # Image field
 class DepthImageField(Field):
@@ -303,7 +316,7 @@ class DepthImageField(Field):
         files_depth = glob.glob(os.path.join(folder_depth, '*.%s' % self.extension_depth))
         files_depth.sort()
         if self.random_view:
-            idx_img = random.randint(0, len(files_img)-1)
+            idx_img = random.randint(0, len(files_img) - 1)
         else:
             idx_img = 0
 
@@ -313,12 +326,12 @@ class DepthImageField(Field):
         image = imageio.imread(filename_img, **self.imageio_kwargs)
         image = np.asarray(image)
         if image.shape[2] == 4:
-            image = image[:,:,:3]
+            image = image[:, :, :3]
 
         depth = imageio.imread(filename_depth, **self.imageio_kwargs)
 
         depth = np.asarray(depth)
-        
+
         if image.dtype == np.uint8:
             image = image.astype(np.float32) / 255
         else:
@@ -331,13 +344,13 @@ class DepthImageField(Field):
             depth = self.transform_depth(depth)
 
         image = image.transpose(2, 0, 1)
-        #TODO adapt depth transpose
+        # TODO adapt depth transpose
         depth = depth.transpose(2, 0, 1)
 
         data = {
             'img': image,
             'depth': depth
-            }
+        }
 
         if self.with_camera:
             camera_file = os.path.join(folder_depth, 'cameras.npz')
@@ -354,6 +367,7 @@ class DepthImageField(Field):
         # TODO: check camera
         return complete
 
+
 class NOCSTextureField(Field):
     """
         Loads data that will be fed to TextureField: this will replace the need
@@ -361,9 +375,10 @@ class NOCSTextureField(Field):
 
         Data: NOCS Map -> NOCS PC, Normal Map -> NOCS Normals, Texture Map
     """
+
     def __init__(self, folder_name, transform_texture=None, transform_nocs=None,
                  extension_texture='png', extension_nocs='png', random_view=True,
-                 imageio_kwargs=dict()):
+                 query_view=None, queryiteration=False, imageio_kwargs=dict()):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
         self.transform_nocs = transform_nocs
@@ -371,6 +386,8 @@ class NOCSTextureField(Field):
         self.extension_nocs = extension_nocs
         self.random_view = random_view
         self.imageio_kwargs = dict()
+        self.query_view = query_view
+        self.queryiteration = queryiteration
 
     def load(self, model_path, idx):
         folder_img = os.path.join(model_path, self.folder_name)
@@ -383,7 +400,9 @@ class NOCSTextureField(Field):
 
         # why random views?
         if self.random_view:
-            idx_img = random.randint(0, len(files_texture)-1)
+            idx_img = random.randint(0, len(files_texture) - 1)
+        elif self.query_view is not None:
+            idx_img = self.query_view
 
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
@@ -392,24 +411,24 @@ class NOCSTextureField(Field):
         texture = imageio.imread(filename_texture, **self.imageio_kwargs)
         texture = np.asarray(texture)
         if texture.shape[2] == 4:
-            texture = texture[:,:,:3]
+            texture = texture[:, :, :3]
 
         nocs_map = imageio.imread(filename_nocs, **self.imageio_kwargs)
         nocs_map = np.asarray(nocs_map)
         if nocs_map.shape[2] == 4:
-            nocs_map = nocs_map[:,:,:3]
+            nocs_map = nocs_map[:, :, :3]
 
         normals = imageio.imread(filename_normal, **self.imageio_kwargs)
         normals = np.asarray(normals)
         if len(normals.shape) == 2:
             temp = np.zeros(nocs_map.shape)
-            temp[:,:,0] = normals
-            temp[:,:,1] = normals
-            temp[:,:,2] = normals
+            temp[:, :, 0] = normals
+            temp[:, :, 1] = normals
+            temp[:, :, 2] = normals
             normals = temp
 
         elif normals.shape[2] == 4:
-                normals = normals[:,:,:3]
+            normals = normals[:, :, :3]
 
         # Converts NOCS Map to pointcloud with color values being the surface normals
         if self.transform_nocs is not None:
@@ -431,24 +450,25 @@ class NOCSTextureField(Field):
         else:
             texture = texture.astype(np.float32)
 
-        mask = (texture != [0,0,0]).astype("float")
+        mask = (texture != [0, 0, 0]).astype("float")
         texture = texture.transpose(2, 0, 1)
         mask = mask.transpose(2, 0, 1)
-        #transpose NOCS PC
+        # transpose NOCS PC
         nocs_pc = nocs.Points.transpose(1, 0)
         nocs_normals = nocs.Colors.transpose(1, 0)
         nocs_texture = _nocs.Colors.transpose(1, 0)
 
         # Ignore: Values in the image are from range [0...255], thus dividing by 255.
-        #nocs_pc /= 255
-        #nocs_normals /= 255
+        # nocs_pc /= 255
+        # nocs_normals /= 255
 
-        #transpose NOCS PC
+        # transpose NOCS PC
         temp_data = {None: nocs_pc,
-                    'normals': nocs_normals,
-                    'texture': nocs_texture}
+                     'normals': nocs_normals,
+                     'texture': nocs_texture}
 
-        if self.transform_nocs is not None:
+        # if using query iteration to visualize then pass all query points (in order)
+        if self.transform_nocs is not None and self.queryiteration is not True:
             temp_data = self.transform_nocs(temp_data)
 
         data = {
@@ -456,7 +476,10 @@ class NOCSTextureField(Field):
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals']
-            }
+        }
+        # when vis w/query iteration, add texture below for printing original, gt image
+        if self.queryiteration:
+            data['orig_img'] = texture
 
         return data
 
@@ -465,9 +488,10 @@ class NOCSTextureField(Field):
         # TODO: check camera
         return complete
 
+
 class NOCSTextureVisualizeField(Field):
-    def __init__(self, folder_name,transform_texture=None, extension_texture='png',
-                  extension_nocs='png', mode=None, random_view=True,
+    def __init__(self, folder_name, transform_texture=None, extension_texture='png',
+                 extension_nocs='png', mode=None, random_view=True,
                  imageio_kwargs=dict()):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
@@ -485,7 +509,7 @@ class NOCSTextureVisualizeField(Field):
         files_nocs.sort()
         files_normal = glob.glob(os.path.join(folder_img, '*_normal.%s' % self.extension_nocs))
         files_normal.sort()
-        
+
         texture_all = []
         mask_all = []
         nocs_all = []
@@ -505,24 +529,24 @@ class NOCSTextureVisualizeField(Field):
             texture = imageio.imread(filename_texture, **self.imageio_kwargs)
             texture = np.asarray(texture)
             if texture.shape[2] == 4:
-                texture = texture[:,:,:3]
+                texture = texture[:, :, :3]
 
             nocs_map = imageio.imread(filename_nocs, **self.imageio_kwargs)
             nocs_map = np.asarray(nocs_map)
             if nocs_map.shape[2] == 4:
-                nocs_map = nocs_map[:,:,:3]
+                nocs_map = nocs_map[:, :, :3]
 
             normals = imageio.imread(filename_normal, **self.imageio_kwargs)
             normals = np.asarray(normals)
             if len(normals.shape) == 2:
                 temp = np.zeros(nocs_map.shape)
-                temp[:,:,0] = normals
-                temp[:,:,1] = normals
-                temp[:,:,2] = normals
+                temp[:, :, 0] = normals
+                temp[:, :, 1] = normals
+                temp[:, :, 2] = normals
                 normals = temp
 
             elif normals.shape[2] == 4:
-                normals = normals[:,:,:3]
+                normals = normals[:, :, :3]
 
             if texture.dtype == np.uint8:
                 texture = texture.astype(np.float32) / 255
@@ -537,16 +561,16 @@ class NOCSTextureVisualizeField(Field):
             # Converts NOCS Map to pointcloud with color values being the surface normals
             nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
 
-            mask = (texture != [0,0,0]).astype("float")
+            mask = (texture != [0, 0, 0]).astype("float")
             texture = texture.transpose(2, 0, 1)
             mask = mask.transpose(2, 0, 1)
-            #transpose NOCS PC
+            # transpose NOCS PC
             nocs_pc = nocs.Points.transpose(1, 0)
             nocs_normals = nocs.Colors.transpose(1, 0)
 
             # Ignore: Values in the image are from range [0...255], thus dividing by 255.
-            #nocs_pc /= 255
-            #nocs_normals /= 255
+            # nocs_pc /= 255
+            # nocs_normals /= 255
 
             texture_all.append(texture)
             mask_all.append(mask)
@@ -558,6 +582,6 @@ class NOCSTextureVisualizeField(Field):
             'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
             'nocs_normals': np.stack(normal_all)
-            }
+        }
 
         return data

@@ -1347,6 +1347,8 @@ class DecoderPELOCALGEO_FiLM_BN(nn.Module):
 
         batch_size, D, T = p.size()
 
+        # import pdb
+        # pdb.set_trace()
         if self.z_dim == 0:
             # did not use cond. encoder
             cz = c

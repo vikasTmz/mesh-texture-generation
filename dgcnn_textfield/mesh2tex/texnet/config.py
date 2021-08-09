@@ -36,6 +36,11 @@ def get_models(cfg, dataset=None, device=None):
     cond_subsampling = cfg['training']['cond_subsampling']
     texfield_subsampling = cfg['training']['texfield_subsampling']
 
+    if 'vis_savefeatures_dir' in cfg['test']:
+        vis_savefeatures_dir = cfg['test']['vis_savefeatures_dir']
+    else:
+        vis_savefeatures_dir = None
+
     # Create generator
     # If we are combining pointcloud, we don't want to use the conditional encoder
     # This assert statement is to ensure the config is set correctly
@@ -75,7 +80,7 @@ def get_models(cfg, dataset=None, device=None):
     generator = models.TextureNetwork(
         decoder, geometry_encoder, conditioning_encoder, encoder, vae_encoder, p0_z,
         white_bg, local_geo, cfg['model']['encoder'], combined,
-        pc_subsampling, cond_subsampling, texfield_subsampling
+        pc_subsampling, cond_subsampling, texfield_subsampling, vis_savefeatures_dir
     )
 
     # Create discriminator
@@ -121,12 +126,44 @@ def get_dataset(mode, cfg, input_sampling=True):
     cond_subsampling = cfg['training']['cond_subsampling']
     texfield_subsampling = cfg['training']['texfield_subsampling']
     pcl_knn = cfg['data']['pcl_knn']
-    
+
+    if mode == 'test_vis':
+        if 'query_dir' in cfg['generation']:
+            query_dir = cfg['generation']['query_dir']
+        else:
+            query_dir = 'visualize/image'
+
+        if 'cond_dir' in cfg['generation']:
+            cond_dir = cfg['generation']['cond_dir']
+        else:
+            cond_dir = 'input_image'
+
+        if 'query_view' in cfg['generation']:
+            query_view = cfg['generation']['query_view']
+            qrandview = False
+        else:
+            query_view = None
+            qrandview = True
+
+        if 'cond_view' in cfg['generation']:
+            cond_view = cfg['generation']['cond_view']
+            crandview = False
+        else:
+            cond_view = None
+            crandview = True
+
+        if 'queryiteration' in cfg['generation']:
+            queryiteration = cfg['generation']['queryiteration']
+        else:
+            queryiteration = False
+
+
     # Fields
     transform_img = transforms.Compose([
         data.ResizeImage((img_size, img_size), order=0),
     ])
 
+    #breakpoint()
     transform_img_input = transforms.Compose([
         data.ResizeImage((img_size, img_size), order=0),
     ])
@@ -153,7 +190,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'image', None, texfield_transform,'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.NOCSConditionalImagesField('input_image', 
+            'condition': data.NOCSConditionalImagesField('input_image',
                 None, cond_transform, 'png', 'png', random_view=True), # changed 'jpg' to 'png'
         }
         mode_ = 'train'
@@ -164,7 +201,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'image', None, texfield_transform, 'png',
                 'png', random_view=True),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.NOCSConditionalImagesField('input_image', 
+            'condition': data.NOCSConditionalImagesField('input_image',
                 None, cond_transform, 'png', 'png'),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
@@ -178,7 +215,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.NOCSConditionalImagesField('input_image', 
+            'condition': data.NOCSConditionalImagesField('input_image',
                 None, cond_transform, 'png', 'png', random_view=True),  # changed 'jpg' to 'png'
         }
 
@@ -191,24 +228,47 @@ def get_dataset(mode, cfg, input_sampling=True):
                 'png', mode_, random_view=True
                 ),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.NOCSConditionalImagesField('input_image', 
+            'condition': data.NOCSConditionalImagesField('input_image',
                 None, cond_transform, 'png', 'png', random_view=input_sampling),
             'idx': data.IndexField(),
         }
 
     elif mode == 'test_vis':
         mode_ = 'test'
-        fields = {
-            '2d': data.NOCSTextureVisualizeField(
-                'visualize/image',
-                transform_img, 'png',
-                'png', mode_, random_view=True
-                ),
-            'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
-            'condition': data.NOCSConditionalImagesField('input_image', 
-                None, cond_transform, 'png', 'png', random_view=input_sampling),
-            'idx': data.IndexField(),
-        }
+
+        if queryiteration:
+            fields = {
+                '2d': data.NOCSTextureField(
+                    query_dir, None, texfield_transform, 'png',
+                    'png', random_view=qrandview, query_view=query_view, queryiteration=queryiteration),
+                'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
+                'condition': data.NOCSConditionalImagesField(cond_dir,
+                                                             transform_img_input, cond_transform, 'png', 'png', random_view=crandview,
+                                                             cond_view=cond_view),
+                'idx': data.IndexField(),
+            }
+            # fields = {
+            #     '2d': data.NOCSTextureField(
+            #         query_dir, None, texfield_transform, 'png',
+            #         'png', random_view=qrandview, query_view=query_view, queryiteration=queryiteration),
+            #     'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
+            #     'condition': data.NOCSConditionalImagesField(cond_dir,
+            #                                                  None, cond_transform, 'png', 'png', random_view=crandview,
+            #                                                  cond_view=cond_view),
+            #     'idx': data.IndexField(),
+            # }
+        else:
+            fields = {
+                '2d': data.NOCSTextureVisualizeField(
+                    'visualize/image',
+                    transform_img, 'png',
+                    'png', mode_, random_view=True
+                    ),
+                'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
+                'condition': data.NOCSConditionalImagesField('input_image',
+                    None, cond_transform, 'png', 'png', random_view=input_sampling),
+                'idx': data.IndexField(),
+            }
 
     else:
         print('Invalid data loading mode')
@@ -315,7 +375,7 @@ def get_generator(model, cfg, device, **kwargs):
     generator = generation.Generator3D(
         model,
         device=device,
-    )
+    cfg=cfg)
     return generator
 
 
