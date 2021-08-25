@@ -8,7 +8,7 @@ class Resnet18(nn.Module):
     ''' ResNet-18 conditioning network.
     '''
     def __init__(self, z_dim=128, dim=6, normalize=True, use_linear=True):
-        ''' Initialization.
+        ''' Initialization
 
         Args:
             z_dim (int): output dimension of the latent embedding
