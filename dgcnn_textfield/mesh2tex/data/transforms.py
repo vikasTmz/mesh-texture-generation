@@ -67,7 +67,6 @@ class SubsamplePointcloud(object):
             patches[:,1,:,:] = patches_g
             patches[:,2,:,:] = patches_b
             data_out['patches'] = patches
-            print("PATCHEs size = ",patches.shape)
 
         data_out[None] = points[:, indices]
         data_out['normals'] = normals[:, indices]

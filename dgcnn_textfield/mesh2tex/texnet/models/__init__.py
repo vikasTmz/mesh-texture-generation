@@ -283,7 +283,7 @@ class TextureNetwork(nn.Module):
                     npslice  # query points
                 ], dim=2)
                 dgcnn_input_cond['normals'] = torch.cat([
-                    condition_dgcnn['normals'],
+                    z['activations'], # Using features instead of colors
                     nnslice  # query normals
                 ], dim=2)
 
@@ -291,7 +291,6 @@ class TextureNetwork(nn.Module):
 
                 condition_descr = self.conditioning_encoder(dgcnn_input_cond)
                 condition_descr = retrieve_local_encodings(condition_descr, self.cond_subsampling)
-
             # for i in [dgcnn_input['points'], dgcnn_input['normals']]:
             #     print(torch.mean(i).item(), torch.std(i).item())
             # breakpoint()

@@ -235,7 +235,7 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_patches = batch['2d.patches'].to(self.device, dtype=torch.int)
+        random_patches = batch['2d.patches'].to(self.device, dtype=torch.float)
         
         mesh_repr = geometry.get_representation(batch, self.device)
         
@@ -304,7 +304,7 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_patches = batch['2d.patches'].to(self.device, dtype=torch.int)
+        random_patches = batch['2d.patches'].to(self.device, dtype=torch.float)
 
         mesh_repr = geometry.get_representation(batch, self.device)
 
@@ -349,7 +349,7 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_patches = batch['2d.patches'].to(self.device, dtype=torch.int)
+        random_patches = batch['2d.patches'].to(self.device, dtype=torch.float)
 
         mesh_repr = geometry.get_representation(batch, self.device)
 

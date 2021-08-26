@@ -88,39 +88,35 @@ class PatchFeatureExtractor(nn.Module):
         n_downsampling = 2
         n_blocks = 3
 
-        model = [nn.Conv2d(3, ngf, kernel_size=7, padding=0, bias=use_bias),
+        model = [nn.Conv2d(3, ngf, kernel_size=3, padding=0, bias=use_bias),
                  norm_layer(ngf),
                  nn.ReLU(True)]
 
-        # for i in range(n_downsampling):  # add downsampling layers
-        #     mult = 2 ** i
-        #     model += [nn.Conv2d(ngf * mult, ngf * mult * 2, 
-        #                 kernel_size=3, stride=2, padding=1, bias=use_bias),
-        #               norm_layer(ngf * mult * 2),
-        #               nn.ReLU(True)]
+        for i in range(n_downsampling):  # add downsampling layers
+            mult = 2 ** i
+            model += [nn.Conv2d(ngf * mult, ngf * mult * 2, 
+                        kernel_size=3, stride=2, padding=0, bias=use_bias),
+                      norm_layer(ngf * mult * 2),
+                      nn.ReLU(True)]
 
         self.model = nn.Sequential(*model)
-        self.fc = nn.Linear(512, 3)
+        self.fc = nn.Linear(256, 3)
 
     def _print(self, _x, msg):
         print(msg, _x.size())
 
     def forward(self, x, random_patches=None):
-        print("Input image dimension = ", x.size())
         # ValidIdx = x == 0
         # ValidIdx = torch.nonzero(ValidIdx, as_tuple=False)
         # ValidIdx = ValidIdx.reshape(4,-1)
         # ValidIdx = ValidIdx[torch.arange(ValidIdx.size(0))!=1]
         # ValidIdx = torch.unique(ValidIdx, dim=1)
-        print("Random patches size = ", random_patches.size())
         b,n,c,pw,ph = random_patches.size()
         random_patches = random_patches.view(b*n,c,pw,ph)
-        print("Random patches size = ", random_patches.size())
         out = self.model(random_patches)
-        print("Patch extractor 1 = ",out.size())
-        # out = self.fc(out)
-        # print("Patch extractor 2 = ",out.size())
-        exit()
+        out = out.view(out.size(0),-1)
+        out = self.fc(out)
+        out = out.view(b,-1, n)
         image_descr = {
             'global': None,
             'local': None,
