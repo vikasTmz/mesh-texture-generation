@@ -1,0 +1,16 @@
+method: texnet
+inherit_from: configs/singleview/texfields/neurips/split_dgcnn_all_PE_FiLM_3dfuture.yaml
+data:
+  path_shapes: /media/andy/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 128
+model:
+  model_url: 
+generation:
+  batch_size: 1
+test:
+  model_file: model_best.pt
+  vis_dir: '/media/andy/texturefield_results/neurips/split_dgcnn_all_PE_FiLM_3dfuture/results_traindata_best'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'

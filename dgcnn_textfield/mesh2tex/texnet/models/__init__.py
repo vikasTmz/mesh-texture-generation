@@ -11,7 +11,8 @@ import os
 
 encoder_dict = {
     'resnet18': image_encoder.Resnet18,
-    'imageDGCNN': image_encoder.DGCNNImageResnetConv
+    'imageDGCNN': image_encoder.DGCNNImageResnetConv,
+    'patchfeatures': image_encoder.PatchFeatureExtractor
 }
 
 decoder_dict = {
@@ -65,7 +66,7 @@ class TextureNetwork(nn.Module):
         # self.viewpoint = 0
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
-                condition_img=None, condition_dgcnn=None, random_indices=None, z=None, sample=True,
+                condition_img=None, condition_dgcnn=None, random_patches=None, z=None, sample=True,
                 img_real=None, queryiteration_cfg=None):
         """Generate an image .
 
@@ -220,13 +221,16 @@ class TextureNetwork(nn.Module):
 
                 if self.encoder_type == 'resnet18':
                     z = self.encode(condition_img)
+                    z['global'] = z['global'].cuda()
+                if self.encoder_type == 'patchfeatures':
+                    z = self.encode(condition_img, random_patches)
                     z['activations'] = z['activations'].cuda()
                     # for _b in range(batch_size):
                     #     z['activations'][_b,:]
                 elif self.encoder_type == 'imageDGCNN':
                     z = self.encode(condition_dgcnn)
+                    z['global'] = z['global'].cuda()
                     z['local'] = z['local'].cuda()
-                z['global'] = z['global'].cuda()
             elif z is None:
                 z = self.get_z_from_prior((batch_size,), sample=sample)
 
@@ -421,7 +425,7 @@ class TextureNetwork(nn.Module):
         elbo = recon_loss.mean() + kl.mean() / float(N * M * 3)
         return elbo, recon_loss.mean(), kl.mean() / float(N * M * 3), image_fake
 
-    def encode(self, cond):
+    def encode(self, cond, random_patches=None):
         """Encode mesh using sampled 3D location on the mesh.
 
         Args:
@@ -432,7 +436,7 @@ class TextureNetwork(nn.Module):
             c (torch.FloatTensor): tensor of size B x C with encoding of
                 the input image
         """
-        z = self.encoder(cond)
+        z = self.encoder(cond, random_patches)
         return z
 
     def encode_geometry(self, geometry):

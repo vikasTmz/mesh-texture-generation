@@ -1,11 +1,11 @@
 method: texnet
 data:
-  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: 'out/3dfuture_chair/feature_fusion_version1_splitDGCNN_PE_FiLM_ImgEnc'
-  batch_size: 5
+  out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/feature_fusion_version1_splitDGCNN_PE_FiLM_ImgEnc'
+  batch_size: 1
   model_selection_metric: loss_val
   model_selection_mode: minimize
   print_every: 5000
@@ -24,7 +24,7 @@ training:
   gradient_penalties_reg: 0.
 model:
   decoder: DecoderPE_localGEO_FiLM_BN
-  encoder: resnet18 #{resnet18, imageDGCNN, or leave empty}
+  encoder: patchfeatures #{resnet18, imageDGCNN, or leave empty}
   geometry_encoder: DGCNNresnet
   conditioning_encoder: DGCNNresnet
   local_geo: SINGLE_PASS #{GAUSS, ORG, SURFNORM, None, SINGLE_PASS}

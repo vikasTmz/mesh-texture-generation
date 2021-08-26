@@ -235,7 +235,7 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_indices = batch['2d.indices'].to(self.device, dtype=torch.int)
+        random_patches = batch['2d.patches'].to(self.device, dtype=torch.int)
         
         mesh_repr = geometry.get_representation(batch, self.device)
         
@@ -245,7 +245,7 @@ class Trainer(BaseTrainer):
 
         # Loss on fake
         img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
-                             condition_img, condition_dgcnn, random_indices=random_indices)
+                             condition_img, condition_dgcnn, random_patches=random_patches)
         loss_pix = 0
         loss_gan = 0
 
@@ -304,7 +304,7 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_indices = batch['2d.indices'].to(self.device, dtype=torch.int)
+        random_patches = batch['2d.patches'].to(self.device, dtype=torch.int)
 
         mesh_repr = geometry.get_representation(batch, self.device)
 
@@ -321,7 +321,7 @@ class Trainer(BaseTrainer):
         # Predict
         with torch.no_grad():
             img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
-                                condition_img, condition_dgcnn, random_indices=random_indices)
+                                condition_img, condition_dgcnn, random_patches=random_patches)
 
         # batch_size, _, N, M = mask.size()
         # img_fake = img_fake.view(batch_size, 3, N, M)
@@ -349,7 +349,7 @@ class Trainer(BaseTrainer):
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_indices = batch['2d.indices'].to(self.device, dtype=torch.int)
+        random_patches = batch['2d.patches'].to(self.device, dtype=torch.int)
 
         mesh_repr = geometry.get_representation(batch, self.device)
 
@@ -381,7 +381,7 @@ class Trainer(BaseTrainer):
 
             img_real_ = img_real[j]
             mask_ = mask[j]
-            random_indices_ = random_indices[j]
+            random_patches_ = random_patches[j]
 
             if len(condition_img.size()) == 1:
                 condition_dgcnn_ = {
@@ -421,7 +421,7 @@ class Trainer(BaseTrainer):
             self.model_g.eval()
             with torch.no_grad():
                 img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
-                                        geom_repr, condition_img_, condition_dgcnn_, random_indices=random_indices_)
+                                        geom_repr, condition_img_, condition_dgcnn_, random_patches=random_patches_)
 
             '''
                 From __init__.py forward() pass

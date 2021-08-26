@@ -433,6 +433,7 @@ class NOCSTextureField(Field):
         # Converts NOCS Map to pointcloud with color values being the surface normals
         if self.transform_nocs is not None:
             remove_background = True
+            ValidIdx = np.where(np.all(nocs_map!=[0,0,0], axis=-1))
         else:
             remove_background = False
 
@@ -466,7 +467,9 @@ class NOCSTextureField(Field):
         temp_data = {None: nocs_pc,
                      'normals': nocs_normals,
                      'texture': nocs_texture,
-                     'indices': None}
+                     'indices': ValidIdx,
+                     'img':texture,
+                     'patches':None}
 
         # if using query iteration to visualize then pass all query points (in order)
         if self.transform_nocs is not None and self.queryiteration is not True:
@@ -477,7 +480,7 @@ class NOCSTextureField(Field):
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals'],
-            'indices': temp_data['indices']
+            'patches': temp_data['patches']
         }
         # when vis w/query iteration, add texture below for printing original, gt image
         if self.queryiteration:
