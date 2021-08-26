@@ -465,7 +465,8 @@ class NOCSTextureField(Field):
         # transpose NOCS PC
         temp_data = {None: nocs_pc,
                      'normals': nocs_normals,
-                     'texture': nocs_texture}
+                     'texture': nocs_texture,
+                     'indices': None}
 
         # if using query iteration to visualize then pass all query points (in order)
         if self.transform_nocs is not None and self.queryiteration is not True:
@@ -475,7 +476,8 @@ class NOCSTextureField(Field):
             'img': temp_data['texture'],
             'mask': mask,
             'nocs_points': temp_data[None],
-            'nocs_normals': temp_data['normals']
+            'nocs_normals': temp_data['normals'],
+            'indices': temp_data['indices']
         }
         # when vis w/query iteration, add texture below for printing original, gt image
         if self.queryiteration:

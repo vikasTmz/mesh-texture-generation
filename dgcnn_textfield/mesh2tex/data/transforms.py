@@ -32,6 +32,7 @@ class SubsamplePointcloud(object):
             indices = np.random.randint(points.shape[1], size=self.N)
         else:
             indices = np.random.default_rng().choice(points.shape[1], size=self.N, replace=False)
+        data_out['indices'] = indices
         data_out[None] = points[:, indices]
         data_out['normals'] = normals[:, indices]
         if 'texture' in data:

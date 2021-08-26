@@ -65,7 +65,7 @@ class TextureNetwork(nn.Module):
         # self.viewpoint = 0
 
     def forward(self, nocs_points, nocs_normals, mask, geometry,
-                condition_img=None, condition_dgcnn=None, z=None, sample=True,
+                condition_img=None, condition_dgcnn=None, random_indices=None, z=None, sample=True,
                 img_real=None, queryiteration_cfg=None):
         """Generate an image .
 
@@ -167,9 +167,11 @@ class TextureNetwork(nn.Module):
         geosize = geometry['normals'].size()[-1]
         condsize = condition_dgcnn['normals'].size()[-1]
         querysize = nocs_normals.size()[-1]
-        print(geosize, condsize, querysize)
+        # print(geosize, condsize, querysize)
         num_iterations = 1
         setquerysize = querysize
+        print_pix_L1 = None
+        queryiteration = None
         if queryiteration_cfg is not None:
             queryiteration = queryiteration_cfg['queryiteration']
             print_pix_L1 = queryiteration_cfg['print_pix_L1']
@@ -186,7 +188,7 @@ class TextureNetwork(nn.Module):
                 elif querysize > 40000:
                     setquerysize = setquerysize * 2
                     print("DOUBLE SetQuerySize!", end=': ')
-            print(querysize)
+            print("QUERY SIZE = ",querysize)
             # torch.manual_seed(4)
             idx = torch.randperm(nocs_points.shape[-1]).to(device='cuda')
             # breakpoint()
@@ -203,7 +205,30 @@ class TextureNetwork(nn.Module):
         for i in range(num_iterations):
             npslice = nocs_points[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
             nnslice = nocs_normals[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
-            imgslice = img_real[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]  # GEN:
+
+            # initialize
+            z = {'global': None, 'local': None, 'activations': None}
+            if self.encoder is not None:
+                '''
+                    Image Encoder section
+                '''
+                # if self.combined == False:
+                '''
+                    If we are not combining the 2 pointclouds, then we have to
+                    use the cond. encoder (either image or DGCNN)
+                '''
+
+                if self.encoder_type == 'resnet18':
+                    z = self.encode(condition_img)
+                    z['activations'] = z['activations'].cuda()
+                    # for _b in range(batch_size):
+                    #     z['activations'][_b,:]
+                elif self.encoder_type == 'imageDGCNN':
+                    z = self.encode(condition_dgcnn)
+                    z['local'] = z['local'].cuda()
+                z['global'] = z['global'].cuda()
+            elif z is None:
+                z = self.get_z_from_prior((batch_size,), sample=sample)
 
             # Get Shape embeddings (global and local)
             if self.combined and self.conditioning_encoder is None:
@@ -287,34 +312,13 @@ class TextureNetwork(nn.Module):
                     geom_descr['local'], condition_descr['local']
                 ], dim=1)
 
-
-            # initialize
-            z = {'global': None, 'local': None}
-            if self.encoder is not None:
-                '''
-                    Image Encoder section
-                '''
-                # if self.combined == False:
-                '''
-                    If we are not combining the 2 pointclouds, then we have to
-                    use the cond. encoder (either image or DGCNN)
-                '''
-
-                if self.encoder_type == 'resnet18':
-                    z = self.encode(condition_img)
-                elif self.encoder_type == 'imageDGCNN':
-                    z = self.encode(condition_dgcnn)
-                    z['local'] = z['local'].cuda()
-                z['global'] = z['global'].cuda()
-            elif z is None:
-                z = self.get_z_from_prior((batch_size,), sample=sample)
-
             xpred = self.decode(npslice, geom_descr, z)
             # print("========")
             # for j in [npslice, geom_descr['global'],  geom_descr['local'], xpred]:
             #     print(torch.mean(j).item(), torch.std(j).item())
             # breakpoint()
             if print_pix_L1:
+                imgslice = img_real[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]  # GEN:
                 loss_it = F.l1_loss(xpred.float(), imgslice.float())  # GEN:
                 print("loss_it ", i, ":", loss_it.item(), " ; ", imgslice.shape[-1])  # GEN:
             if i == 0:

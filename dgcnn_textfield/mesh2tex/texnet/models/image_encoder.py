@@ -1,3 +1,4 @@
+import torch
 import torch.nn as nn
 from torchvision import models
 
@@ -19,7 +20,7 @@ class Resnet18(nn.Module):
         self.normalize = normalize
         self.use_linear = use_linear
         self.features = models.resnet18(pretrained=True)
-        self.features.fc = nn.Sequential()
+        # self.features.fc = nn.Sequential()
         if use_linear:
             self.fc = nn.Linear(512, z_dim)
         elif z_dim == 512:
@@ -31,11 +32,20 @@ class Resnet18(nn.Module):
         if self.normalize:
             x = normalize_imagenet(x)
         net = self.features(x)
+        print(net.size(), x.size())
+
         out = self.fc(net)
+
+        # ValidIdx = torch.where(torch.all(x != [0,0,0], axis=-1))
+        ValidIdx = torch.nonzero(x)
+        net = net.view(net.size(0),x.size(2),x.size(3))
+        # net = net[:,ValidIdx[0], ValidIdx[1]]
+        print("NET sIZE = ",net.size(), ValidIdx.size())
 
         image_descr = {
             'global': out,
             'local': None,
+            'activations': net,
         }
 
         return image_descr
