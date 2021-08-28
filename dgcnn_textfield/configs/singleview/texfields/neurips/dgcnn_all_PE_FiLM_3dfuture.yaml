@@ -16,6 +16,7 @@ training:
   moving_average_beta: 0
   pc_subsampling: 2048
   texfield_subsampling: 2048
+  cond_subsampling: 0
   vis_fixviews: True
   weight_pixelloss: 1.
   weight_ganloss: 0.

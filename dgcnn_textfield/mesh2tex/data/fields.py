@@ -153,13 +153,17 @@ class NOCSConditionalImagesField(Field):
         ### ///
 
         # Converts NOCS Map to pointcloud with color values being the texture
+        ValidIdx = np.where(np.all(nocs_map!=[0,0,0], axis=-1))
         nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=True)
 
         texture = texture.transpose(2, 0, 1)
 
         # transpose NOCS PC
         temp_data = {None: nocs.Points.transpose(1, 0),
-                     'normals': nocs.Colors.transpose(1, 0)}
+                     'normals': nocs.Colors.transpose(1, 0),
+                     'indices': ValidIdx,
+                     'img':texture,
+                     'patches':None}
 
         if self.transform_nocs is not None:
             temp_data = self.transform_nocs(temp_data)
@@ -167,7 +171,8 @@ class NOCSConditionalImagesField(Field):
         data = {
             'img': texture,
             'nocs_points': temp_data[None],
-            'nocs_colors': temp_data['normals']
+            'nocs_colors': temp_data['normals'],
+            'patches': temp_data['patches']
         }
 
         return data
@@ -217,79 +222,9 @@ class DepthImageVisualizeField(Field):
                  extension_img='jpg', extension_depth='exr', random_view=True,
                  with_camera=False,
                  imageio_kwargs=dict()):
-        self.folder_name_img = folder_name_img
-        self.folder_name_depth = folder_name_depth
-        self.transform_depth = transform_depth
-        self.transform_img = transform_img
-        self.extension_img = extension_img
-        self.extension_depth = extension_depth
-        self.random_view = random_view
-        self.with_camera = with_camera
-        self.imageio_kwargs = dict()
-
+        pass
     def load(self, model_path, idx):
-        folder_img = os.path.join(model_path, self.folder_name_img)
-        files_img = glob.glob(os.path.join(folder_img, '*.%s' % self.extension_img))
-        files_img.sort()
-        folder_depth = os.path.join(model_path, self.folder_name_depth)
-        files_depth = glob.glob(os.path.join(folder_depth, '*.%s' % self.extension_depth))
-        files_depth.sort()
-        if self.random_view:
-            idx_img = random.randint(0, len(files_img) - 1)
-        else:
-            idx_img = 0
-
-        image_all = []
-        depth_all = []
-        Rt = []
-        K = []
-        camera_file = os.path.join(folder_depth, 'cameras.npz')
-        camera_dict = np.load(camera_file)
-
-        for i in range(len(files_img)):
-            filename_img = files_img[i]
-            filename_depth = files_depth[i]
-
-            image = imageio.imread(filename_img, **self.imageio_kwargs)
-            image = np.asarray(image)
-
-            if image.shape[2] == 4:
-                image = image[:, :, :3]
-
-            depth = imageio.imread(filename_depth, **self.imageio_kwargs)
-
-            depth = np.asarray(depth)
-
-            if image.dtype == np.uint8:
-                image = image.astype(np.float32) / 255
-            else:
-                image = image.astype(np.float32)
-
-            if self.transform_img is not None:
-                image = self.transform_img(image)
-
-            if self.transform_depth is not None:
-                depth = self.transform_depth(depth)
-
-            image = image.transpose(2, 0, 1)
-            depth = depth.transpose(2, 0, 1)
-            image_all.append(image)
-            depth_all.append(depth)
-
-            camera_file = os.path.join(folder_depth, 'cameras.npz')
-            camera_dict = np.load(camera_file)
-            Rt.append(camera_dict['world_mat_%d' % i].astype(np.float32))
-            K.append(camera_dict['camera_mat_%d' % i].astype(np.float32))
-
-        data = {
-            'img': np.stack(image_all),
-            'depth': np.stack(depth_all)
-        }
-
-        data['world_mat'] = np.stack(Rt)
-        data['camera_mat'] = np.stack(K)
-
-        return data
+        return None
 
 
 # Image field
@@ -298,69 +233,10 @@ class DepthImageField(Field):
                  extension_img='jpg', extension_depth='exr', random_view=True,
                  with_camera=False,
                  imageio_kwargs=dict()):
-        self.folder_name_img = folder_name_img
-        self.folder_name_depth = folder_name_depth
-        self.transform_depth = transform_depth
-        self.transform_img = transform_img
-        self.extension_img = extension_img
-        self.extension_depth = extension_depth
-        self.random_view = random_view
-        self.with_camera = with_camera
-        self.imageio_kwargs = dict()
-
+        pass
     def load(self, model_path, idx):
-        folder_img = os.path.join(model_path, self.folder_name_img)
-        files_img = glob.glob(os.path.join(folder_img, '*.%s' % self.extension_img))
-        files_img.sort()
-        folder_depth = os.path.join(model_path, self.folder_name_depth)
-        files_depth = glob.glob(os.path.join(folder_depth, '*.%s' % self.extension_depth))
-        files_depth.sort()
-        if self.random_view:
-            idx_img = random.randint(0, len(files_img) - 1)
-        else:
-            idx_img = 0
-
-        filename_img = files_img[idx_img]
-        filename_depth = files_depth[idx_img]
-
-        image = imageio.imread(filename_img, **self.imageio_kwargs)
-        image = np.asarray(image)
-        if image.shape[2] == 4:
-            image = image[:, :, :3]
-
-        depth = imageio.imread(filename_depth, **self.imageio_kwargs)
-
-        depth = np.asarray(depth)
-
-        if image.dtype == np.uint8:
-            image = image.astype(np.float32) / 255
-        else:
-            image = image.astype(np.float32)
-
-        if self.transform_img is not None:
-            image = self.transform_img(image)
-
-        if self.transform_depth is not None:
-            depth = self.transform_depth(depth)
-
-        image = image.transpose(2, 0, 1)
-        # TODO adapt depth transpose
-        depth = depth.transpose(2, 0, 1)
-
-        data = {
-            'img': image,
-            'depth': depth
-        }
-
-        if self.with_camera:
-            camera_file = os.path.join(folder_depth, 'cameras.npz')
-            camera_dict = np.load(camera_file)
-            Rt = camera_dict['world_mat_%d' % idx_img].astype(np.float32)
-            K = camera_dict['camera_mat_%d' % idx_img].astype(np.float32)
-            data['world_mat'] = Rt
-            data['camera_mat'] = K
-
-        return data
+     
+        return None
 
     def check_complete(self, files):
         complete = (self.folder_name_img in files)
@@ -433,7 +309,6 @@ class NOCSTextureField(Field):
         # Converts NOCS Map to pointcloud with color values being the surface normals
         if self.transform_nocs is not None:
             remove_background = True
-            ValidIdx = np.where(np.all(nocs_map!=[0,0,0], axis=-1))
         else:
             remove_background = False
 
@@ -466,10 +341,8 @@ class NOCSTextureField(Field):
         # transpose NOCS PC
         temp_data = {None: nocs_pc,
                      'normals': nocs_normals,
-                     'texture': nocs_texture,
-                     'indices': ValidIdx,
-                     'img':texture,
-                     'patches':None}
+                     'texture': nocs_texture
+        }
 
         # if using query iteration to visualize then pass all query points (in order)
         if self.transform_nocs is not None and self.queryiteration is not True:
@@ -479,8 +352,7 @@ class NOCSTextureField(Field):
             'img': temp_data['texture'],
             'mask': mask,
             'nocs_points': temp_data[None],
-            'nocs_normals': temp_data['normals'],
-            'patches': temp_data['patches']
+            'nocs_normals': temp_data['normals']
         }
         # when vis w/query iteration, add texture below for printing original, gt image
         if self.queryiteration:

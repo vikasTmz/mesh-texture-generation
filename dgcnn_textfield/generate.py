@@ -58,7 +58,7 @@ for i_ds, ds in enumerate(datasets):
         out_dir = vis_dir
         
     test_loader = torch.utils.data.DataLoader(
-            ds, batch_size=batch_size, num_workers=12, shuffle=False, 
+            ds, batch_size=batch_size, num_workers=0, shuffle=False, 
             collate_fn=data.collate_remove_none)
     
     batch_counter = 0

@@ -4,14 +4,14 @@ data:
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/feature_fusion_version1_splitDGCNN_PE_FiLM_ImgEnc'
+  out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/feature_fusion_splitDGCNN_PE_FiLM_fixed'
   batch_size: 6
   model_selection_metric: loss_val
   model_selection_mode: minimize
   print_every: 5000
   visualize_every: 0
   checkpoint_every: 5000
-  validate_every: 5000
+  validate_every: 2500
   backup_every: 5000
   moving_average_beta: 0
   pc_subsampling: 2048

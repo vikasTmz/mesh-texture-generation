@@ -136,6 +136,7 @@ class Generator3D(object):
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points': batch['condition.nocs_points'].to(self.device, dtype=torch.float),
                            'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
+        random_patches = batch['condition.patches'].to(self.device, dtype=torch.float)
 
         mesh_repr = geometry.get_representation(batch, self.device)
         mesh_points = mesh_repr['points']
@@ -229,6 +230,7 @@ class Generator3D(object):
                 nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
                 img_real_ = img_real[j][lower:upper]
                 mask_ = mask[j][lower:upper]
+                random_patches_ = random_patches[j][lower:upper]
 
                 if len(condition_img.size()) == 1:
                     condition_dgcnn_ = {
@@ -262,7 +264,7 @@ class Generator3D(object):
                     self.model.eval()
                     with torch.no_grad():
                         img_fake = self.model(nocs_points_, nocs_normals_, mask_,
-                                              geom_repr, condition_img_, condition_dgcnn_,
+                                              geom_repr, condition_img_, condition_dgcnn_, random_patches=random_patches_,
                                               img_real=img_real, queryiteration_cfg=queryiteration_cfg)
 
                     '''

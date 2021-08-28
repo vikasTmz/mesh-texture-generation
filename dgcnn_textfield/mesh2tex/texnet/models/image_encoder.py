@@ -111,11 +111,15 @@ class PatchFeatureExtractor(nn.Module):
         # ValidIdx = ValidIdx.reshape(4,-1)
         # ValidIdx = ValidIdx[torch.arange(ValidIdx.size(0))!=1]
         # ValidIdx = torch.unique(ValidIdx, dim=1)
+
+        # stack random patches along batch_size dim
         b,n,c,pw,ph = random_patches.size()
         random_patches = random_patches.view(b*n,c,pw,ph)
+        
         out = self.model(random_patches)
         out = out.view(out.size(0),-1)
         out = self.fc(out)
+        # undo stacking
         out = out.view(b,-1, n)
         image_descr = {
             'global': None,

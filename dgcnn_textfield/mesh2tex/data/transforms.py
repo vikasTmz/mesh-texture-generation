@@ -33,7 +33,7 @@ class SubsamplePointcloud(object):
         else:
             indices = np.random.default_rng().choice(points.shape[1], size=self.N, replace=False)
 
-        if 'indices' in data_out:
+        if 'indices' in data_out and 'patches' in data_out:
             '''
                 Extract patches around randomly sampled points
             '''

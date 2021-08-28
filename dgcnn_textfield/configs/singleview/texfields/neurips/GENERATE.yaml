@@ -1,7 +1,11 @@
 method: texnet
-inherit_from: configs/singleview/texfields/neurips/split_dgcnn_all_PE_FiLM_3dfuture.yaml
+inherit_from: configs/singleview/texfields/neurips/feature_fusion_splitDGCNN_PE_FiLM_ImgEnc.yaml
+data:
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 256
 generation:
-  batch_size: 1
+  batch_size: 2
   queryiteration: True #iterate over randomly ordered non-background subsamples of query points to construct visualization
   setquerysize: 2048 #standard size of randomly ordered subsamples of query points used in queryiteration
   fullqueryimage: True #generate entire image (rather than a random subsample of query points with size querysize)
@@ -12,5 +16,8 @@ generation:
   cond_view: 0 # which image selected for conditioning view? (0,1,...) if commented out, then random
 test:
   model_file: model_best.pt
-  vis_dir: 'out/3dfuture_chair/split_dgcnn_all_PE_FiLM_3dfuture/vis._scrap'
-  vis_savefeatures_dir: 'out/3dfuture_chair/split_dgcnn_all_PE_FiLM_3dfuture/vis._scrap/feature-space_SCRAP' #folder to save DGCNN features; comment out to not save features
+  vis_dir: '/media/andy/Elements/texturefield_results/neurips/feature_fusion_version1_splitDGCNN_PE_FiLM_ImgEnc/vis_best_test'
+  # vis_savefeatures_dir: 'out/3dfuture_chair/split_dgcnn_all_PE_FiLM_3dfuture/vis._scrap/feature-space_SCRAP' #folder to save DGCNN features; comment out to not save features
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD' 
