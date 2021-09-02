@@ -1260,7 +1260,6 @@ class DecoderPELOCALGEO_FiLM_BN(nn.Module):
         self.block6 = ResnetBlockPointwise(
             hidden_size, actvn=self.resnet_actvn, eq_lr=eq_lr)
 
-
         self.fc_cz_0 = nn.Sequential(
             nn.Linear(self.c_dim, hidden_size*2),
             nn.ReLU(),

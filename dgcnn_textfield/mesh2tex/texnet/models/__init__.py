@@ -149,6 +149,7 @@ class TextureNetwork(nn.Module):
             return geom_descr
 
         batch_size, _, N, M = mask.size()
+        device = mask.device
 
         """
             We don't need to call depth_map_to_3d as we are getting our pointcloud from the 
@@ -225,8 +226,10 @@ class TextureNetwork(nn.Module):
                 if self.encoder_type == 'patchfeatures':
                     z = self.encode(condition_img, random_patches)
                     z['activations'] = z['activations'].cuda()
-                    # for _b in range(batch_size):
-                    #     z['activations'][_b,:]
+                    global_img_encoder = image_encoder.Resnet18(z_dim=512).to(device)
+                    global_img_encoding = global_img_encoder(condition_img)
+                    z['global'] = global_img_encoding['global']
+                    z['global'] = z['global'].cuda()
                 elif self.encoder_type == 'imageDGCNN':
                     z = self.encode(condition_dgcnn)
                     z['global'] = z['global'].cuda()
@@ -470,77 +473,6 @@ class TextureNetwork(nn.Module):
         """
         rgb = self.decoder(loc3d, c, z)
         return rgb
-
-    def depth_map_to_3d(self, depth, cam_K, cam_W):
-        """Derive 3D locations of each pixel of a depth map.
-
-        Args:
-            depth (torch.FloatTensor): tensor of size B x 1 x N x M
-                with depth at every pixel
-            cam_K (torch.FloatTensor): tensor of size B x 3 x 4 representing
-                camera matrices
-            cam_W (torch.FloatTensor): tensor of size B x 3 x 4 representing
-                world matrices
-        Returns:
-            loc3d (torch.FloatTensor): tensor of size B x 3 x N x M
-                representing color at given 3d locations
-            mask (torch.FloatTensor):  tensor of size B x 1 x N x M with
-                a binary mask if the given pixel is present or not
-        """
-
-        assert (depth.size(1) == 1)
-        batch_size, _, N, M = depth.size()
-        device = depth.device
-        # Turn depth around. This also avoids problems with inplace operations
-        depth = -depth.permute(0, 1, 3, 2)
-
-        zero_one_row = torch.tensor([[0., 0., 0., 1.]])
-        zero_one_row = zero_one_row.expand(batch_size, 1, 4).to(device)
-
-        # add row to world mat
-        cam_W = torch.cat((cam_W, zero_one_row), dim=1)
-
-        # clean depth image for mask
-        mask = (depth.abs() != float("Inf")).float()
-        depth[depth == float("Inf")] = 0
-        depth[depth == -1 * float("Inf")] = 0
-
-        # 4d array to 2d array k=N*M
-        d = depth.reshape(batch_size, 1, N * M)
-
-        # create pixel location tensor
-        px, py = torch.meshgrid([torch.arange(0, N), torch.arange(0, M)])
-        px, py = px.to(device), py.to(device)
-
-        p = torch.cat((
-            px.expand(batch_size, 1, px.size(0), px.size(1)),
-            (M - py).expand(batch_size, 1, py.size(0), py.size(1))
-        ), dim=1)
-        p = p.reshape(batch_size, 2, py.size(0) * py.size(1))
-        p = (p.float() / M * 2)
-
-        # create terms of mapping equation x = P^-1 * d*(qp - b)
-        P = cam_K[:, :2, :2].float().to(device)
-        q = cam_K[:, 2:3, 2:3].float().to(device)
-        b = cam_K[:, :2, 2:3].expand(batch_size, 2, d.size(2)).to(device)
-        Inv_P = torch.inverse(P).to(device)
-
-        rightside = (p.float() * q.float() - b.float()) * d.float()
-        x_xy = torch.bmm(Inv_P, rightside)
-
-        # add depth and ones to location in world coord system
-        x_world = torch.cat((x_xy, d, torch.ones_like(d)), dim=1)
-
-        # derive loactoion in object coord via loc3d = W^-1 * x_world
-        Inv_W = torch.inverse(cam_W)
-        loc3d = torch.bmm(
-            Inv_W.expand(batch_size, 4, 4),
-            x_world
-        ).reshape(batch_size, 4, N, M)
-
-        loc3d = loc3d[:, :3].to(device)
-        mask = mask.to(device)
-        return loc3d, mask
 
     def get_z_from_prior(self, size=torch.Size([]), sample=True):
         """Draw latent code z from prior either using sampling or

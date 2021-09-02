@@ -230,7 +230,6 @@ class Generator3D(object):
                 nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
                 img_real_ = img_real[j][lower:upper]
                 mask_ = mask[j][lower:upper]
-                random_patches_ = random_patches[j][lower:upper]
 
                 if len(condition_img.size()) == 1:
                     condition_dgcnn_ = {
@@ -242,6 +241,8 @@ class Generator3D(object):
                                                                               condition_dgcnn['normals'].size(2)),
                     }
                     condition_img_ = condition_img[j:j + 1].expand(viewbatchsize)
+                    random_patches_ = random_patches[j:j + 1].expand(viewbatchsize)
+                    print(condition_img.size(), condition_img_.size(), random_patches.size(), random_patches_.size())
                     # condition_ = condition[j:j+1].expand(viewbatchsize)
                 else:
                     # condition_ = condition[j:j+1][:4].expand(
@@ -259,6 +260,14 @@ class Generator3D(object):
                                                                        condition_img.size(1),
                                                                        condition_img.size(2),
                                                                        condition_img.size(3)).to(self.device)
+                    # print(condition_img.size(), condition_img_.size(), random_patches.size())
+                    random_patches_ = random_patches[j:j + 1][:5].expand(viewbatchsize,
+                                                                       random_patches.size(1),
+                                                                       random_patches.size(2),
+                                                                       random_patches.size(3),
+                                                                       random_patches.size(4)).to(self.device)
+                    # print(condition_img.size(), condition_img_.size(), random_patches.size(), random_patches_.size())
+
                 if not queryiteration:
                     # Generate images and save
                     self.model.eval()
@@ -303,8 +312,8 @@ class Generator3D(object):
                     orig_img = batch['2d.orig_img'].to(self.device)
                     self.model.eval()
                     with torch.no_grad():
-                        pred = self.model(nocs_points, nocs_normals, mask,
-                                          geom_repr, condition_img, condition_dgcnn, img_real=img_real,
+                        pred = self.model(nocs_points, nocs_normals, mask, geom_repr,
+                                          condition_img, condition_dgcnn, random_patches=random_patches_, img_real=img_real,
                                           queryiteration_cfg=queryiteration_cfg)
 
                     map = torch.squeeze(mask)
