@@ -1,7 +1,8 @@
 import numpy as np
 from skimage.transform import resize
 from scipy.spatial import cKDTree as KDTree
-
+import open3d as o3d
+import copy
 
 class PointcloudNoise(object):
     def __init__(self, stddev):
@@ -15,6 +16,18 @@ class PointcloudNoise(object):
         data_out[None] = points + noise
         return data_out
 
+
+class AffineTransform(object):
+    def __init__(self):
+        pass
+    def __call__(self, data):
+        pointcloud = o3d.geometry.PointCloud()
+        pointcloud.points = o3d.utility.Vector3dVector(data.T)
+        pointcloud.translate(-1*pointcloud.get_center())
+        R = pointcloud.get_rotation_matrix_from_xyz((0, np.pi / 2, np.pi / 2))
+        pointcloud.rotate(R, center=(0, 0, 0))
+        pointcloud.scale(2.7, center=pointcloud.get_center())
+        return np.asarray(pointcloud.points).T
 
 class SubsamplePointcloud(object):
     def __init__(self, N):

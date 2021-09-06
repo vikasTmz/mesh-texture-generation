@@ -159,7 +159,7 @@ class DGCNN_cls(nn.Module):
         x = F.leaky_relu(self.bn7(self.linear2(x)), negative_slope=0.2) # (batch_size, 512) -> (batch_size, 256)
         x = self.dp2(x)
         x = self.linear3(x)                                             # (batch_size, 256) -> (batch_size, output_channels)
-        
+        # print('Pred = ', x.max(dim=1)[1].detach().cpu().numpy())
         return x3
 
 

@@ -12,7 +12,7 @@ from mesh2tex.data.fields import (
 
 from mesh2tex.data.transforms import (
     PointcloudNoise, SubsamplePointcloud,
-    ComputeKNNPointcloud,
+    ComputeKNNPointcloud, AffineTransform,
     ImageToGrayscale, ResizeImage,
     ImageToDepthValue
 )
@@ -42,4 +42,5 @@ __all__ = [
     ImageToGrayscale,
     ImageToDepthValue,
     ResizeImage,
+    AffineTransform,
 ]

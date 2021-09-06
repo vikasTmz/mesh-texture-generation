@@ -260,20 +260,21 @@ class Trainer(BaseTrainer):
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
         random_patches = batch['condition.patches'].to(self.device, dtype=torch.float)
+        query_points_trans = batch['2d.nocs_points_trans'].to(self.device, dtype=torch.float)
         
         mesh_repr = geometry.get_representation(batch, self.device)
         
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
                             'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
-
+        condition_points = batch['condition.nocs_points_trans'].to(self.device, dtype=torch.float)
         # Loss on fake
         img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                              condition_img, condition_dgcnn, random_patches=random_patches)
 
         condition_points = torch.cat((
-                                torch.cat(condition_dgcnn['points'].size(2)*[condition_dgcnn['points'][:,:,:2047]]), 
-                                (nocs_points.permute(0,2,1)).reshape(nocs_points.size(0) * nocs_points.size(2), nocs_points.size(1), 1)
+                                torch.cat(condition_points.size(2)*[condition_points[:,:,:2047]]), 
+                                (query_points_trans.permute(0,2,1)).reshape(query_points_trans.size(0) * query_points_trans.size(2), query_points_trans.size(1), 1)
                                 ), dim=2)
         memory_limit_batch = 6
 
@@ -281,7 +282,6 @@ class Trainer(BaseTrainer):
             pretrained_encodings = model_ptdgcnn(condition_points[i:i+memory_limit_batch,:,:])
             closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
                                     pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
-            print(closests[0,:,0])
             closests = torch.argsort(closests, dim=1)
             # print(closests.size(), closests[0,0,:5])
         print(pretrained_encodings.size())

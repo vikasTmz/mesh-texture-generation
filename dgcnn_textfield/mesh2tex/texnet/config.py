@@ -184,14 +184,16 @@ def get_dataset(mode, cfg, input_sampling=True):
     cond_transform = transforms.Compose(cond_transform)
     texfield_transform = transforms.Compose(texfield_transform)
 
+    affine_transform = transforms.Compose([data.AffineTransform()])
+
     if mode == 'train':
         fields = {
             '2d': data.NOCSTextureField(
                 'image', None, texfield_transform,'png',
-                'png', random_view=True),
+                'png', random_view=True, affine_transform=affine_transform),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image',
-                None, cond_transform, 'png', 'png', random_view=True), # changed 'jpg' to 'png'
+                None, cond_transform, 'png', 'png', random_view=True, affine_transform=affine_transform), # changed 'jpg' to 'png'
         }
         mode_ = 'train'
 
@@ -199,10 +201,10 @@ def get_dataset(mode, cfg, input_sampling=True):
         fields = {
             '2d': data.NOCSTextureField(
                 'image', None, texfield_transform, 'png',
-                'png', random_view=True),
+                'png', random_view=True, affine_transform=affine_transform),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image',
-                None, cond_transform, 'png', 'png'),  # changed 'jpg' to 'png'
+                None, cond_transform, 'png', 'png', affine_transform=affine_transform),  # changed 'jpg' to 'png'
         }
         mode_ = 'val'
 

@@ -101,7 +101,7 @@ class ImagesField(Field):
 class NOCSConditionalImagesField(Field):
     def __init__(self, folder_name, transform_texture=None, transform_nocs=None,
                  extension_texture='jpg', extension_nocs='png', random_view=True,
-                 cond_view=None, imageio_kwargs=dict()):
+                 cond_view=None, imageio_kwargs=dict(), affine_transform=None):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
         self.transform_nocs = transform_nocs
@@ -110,6 +110,7 @@ class NOCSConditionalImagesField(Field):
         self.random_view = random_view
         self.imageio_kwargs = dict()
         self.cond_view = cond_view
+        self.affine_transform = affine_transform
 
     def load(self, model_path, idx):
         folder_img = os.path.join(model_path, self.folder_name)
@@ -172,7 +173,8 @@ class NOCSConditionalImagesField(Field):
             'img': texture,
             'nocs_points': temp_data[None],
             'nocs_colors': temp_data['normals'],
-            'patches': temp_data['patches']
+            'patches': temp_data['patches'],
+            'nocs_points_trans': self.affine_transform(temp_data[None])
         }
 
         return data
@@ -254,7 +256,7 @@ class NOCSTextureField(Field):
 
     def __init__(self, folder_name, transform_texture=None, transform_nocs=None,
                  extension_texture='png', extension_nocs='png', random_view=True,
-                 query_view=None, queryiteration=False, imageio_kwargs=dict()):
+                 query_view=None, queryiteration=False, imageio_kwargs=dict(), affine_transform=None):
         self.folder_name = folder_name
         self.transform_texture = transform_texture
         self.transform_nocs = transform_nocs
@@ -264,6 +266,7 @@ class NOCSTextureField(Field):
         self.imageio_kwargs = dict()
         self.query_view = query_view
         self.queryiteration = queryiteration
+        self.affine_transform = affine_transform
 
     def load(self, model_path, idx):
         folder_img = os.path.join(model_path, self.folder_name)
@@ -352,7 +355,8 @@ class NOCSTextureField(Field):
             'img': temp_data['texture'],
             'mask': mask,
             'nocs_points': temp_data[None],
-            'nocs_normals': temp_data['normals']
+            'nocs_normals': temp_data['normals'],
+            'nocs_points_trans': self.affine_transform(temp_data[None])
         }
         # when vis w/query iteration, add texture below for printing original, gt image
         if self.queryiteration:
