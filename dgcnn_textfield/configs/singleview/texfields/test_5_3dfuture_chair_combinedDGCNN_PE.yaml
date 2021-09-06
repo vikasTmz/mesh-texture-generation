@@ -1,0 +1,16 @@
+method: texnet
+inherit_from: configs/singleview/texfields/_5_3dfuture_chair_combinedDGCNN_PE.yaml
+data:
+  path_shapes: /media/vikas/Elements/TextureField_3D_FUTURE
+  dataset_imgs_type: image_folder
+  img_size: 128
+model:
+  model_url: 
+generation:
+  batch_size: 3
+test:
+  model_file: model_best.pt
+  vis_dir: '/media/vikas/Elements/out/3dfuture_chair/5_combinedDGCNN_local_subsample_PE_3chairs/results'
+  dataset_split: 'test_vis' 
+  with_occnet: False
+  generation_mode: 'HD'

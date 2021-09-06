@@ -234,6 +234,9 @@ class TextureNetwork(nn.Module):
             elif z is None:
                 z = self.get_z_from_prior((batch_size,), sample=sample)
 
+            dgcnn_input['points'] = geometry['points']
+            dgcnn_input['normals'] = geometry['normals']
+
             # Get Shape embeddings (global and local)
             if self.combined and self.conditioning_encoder is None:
 
@@ -295,7 +298,8 @@ class TextureNetwork(nn.Module):
             #     print(torch.mean(i).item(), torch.std(i).item())
             # breakpoint()
             geom_descr = self.encode_geometry(dgcnn_input)
-            geom_descr = retrieve_local_encodings(geom_descr, start_index)
+            if 'local' in geom_descr:
+                geom_descr = retrieve_local_encodings(geom_descr, start_index)
             # for i in [geom_descr['global'],  geom_descr['local']]:
             #     print(torch.mean(i).item(), torch.std(i).item())
             # breakpoint()

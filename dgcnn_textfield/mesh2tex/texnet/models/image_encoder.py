@@ -20,22 +20,7 @@ class Resnet18(nn.Module):
         self.normalize = normalize
         self.use_linear = use_linear
         self.features = models.resnet18(pretrained=True)
-        replace_identity = True
-
-        if replace_identity:
-            # self.features.conv1 = nn.Identity()
-            # self.features.bn1 = nn.Identity()
-            # self.features.relu = nn.Identity()
-            self.features.maxpool = nn.MaxPool2d(kernel_size=1, stride=1)
-            #nn.Identity()
-
-            # self.features.layer1 = nn.Identity()
-            # self.features.layer2 = nn.Identity()
-            # self.features.layer3 = nn.Identity()
-            # self.features.layer4 = nn.Identity()
-
-            self.features.avgpool = nn.Identity()
-            self.features.fc = nn.Identity() #nn.Sequential()
+        self.features.fc = nn.Sequential()
 
         if use_linear:
             self.fc = nn.Linear(512, z_dim)
@@ -44,24 +29,16 @@ class Resnet18(nn.Module):
         else:
             raise ValueError('z_dim must be 512 if use_linear is False')
 
-    def forward(self, x):
+    def forward(self, x, random_patches=None):
         if self.normalize:
             x = normalize_imagenet(x)
         net = self.features(x)
-        print(net.size(), x.size())
-        exit()
         out = self.fc(net)
-
-        # ValidIdx = torch.where(torch.all(x != [0,0,0], axis=-1))
-        ValidIdx = torch.nonzero(x)
-        net = net.view(net.size(0),x.size(2),x.size(3))
-        # net = net[:,ValidIdx[0], ValidIdx[1]]
-        print("NET sIZE = ",net.size(), ValidIdx.size())
 
         image_descr = {
             'global': out,
             'local': None,
-            'activations': net,
+            'activations': None,
         }
 
         return image_descr

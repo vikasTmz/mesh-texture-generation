@@ -1,5 +1,5 @@
 from mesh2tex.texnet import (
-    training, generation, config, models
+    training, generation, config, models, model
 )
 
 __all__ = [
@@ -7,4 +7,5 @@ __all__ = [
     generation,
     config,
     models,
+    model
 ]

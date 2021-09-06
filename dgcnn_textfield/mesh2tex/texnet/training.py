@@ -11,6 +11,20 @@ from mesh2tex.training import BaseTrainer
 import mesh2tex.utils.FID.feature_l1 as feature_l1
 import mesh2tex.utils.SSIM_L1.ssim_l1_score as SSIM
 
+from mesh2tex.texnet.model import PointNet, DGCNN_cls
+
+class Args(object):
+    """docstring for args"""
+    def __init__(self):
+        super().__init__()
+        self.model = 'dgcnn'
+        self.batch_size = 6
+        self.seed = 1
+        self.num_points = 2048
+        self.dropout = 0.5
+        self.emb_dims = 1024
+        self.k = 40
+        self.model_path = 'mesh2tex/texnet/pretrained/model.cls.2048.t7'
 
 class Trainer(BaseTrainer):
     '''
@@ -70,6 +84,11 @@ class Trainer(BaseTrainer):
                 model_g_ma=self.model_g_ma,
                 optimizer_g=self.optimizer_g,
             )
+
+        # pre-trained DGCNN
+        self.args = Args()
+        device = torch.device("cuda")
+        self.model_ptdgcnn = DGCNN_cls(self.args).to(device)
 
         print('w_pix: %f w_gan: %f w_vae: %f'
               % (self.w_pix, self.w_gan, self.w_vae))
@@ -221,6 +240,11 @@ class Trainer(BaseTrainer):
         model_d = self.model_d
         model_g = self.model_g
 
+        model_ptdgcnn = self.model_ptdgcnn
+        model_ptdgcnn = nn.DataParallel(model_ptdgcnn)
+        model_ptdgcnn.load_state_dict(torch.load(self.args.model_path))
+        model_ptdgcnn = model_ptdgcnn.eval()
+
         model_d.train()
         model_g.train()
 
@@ -246,6 +270,23 @@ class Trainer(BaseTrainer):
         # Loss on fake
         img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                              condition_img, condition_dgcnn, random_patches=random_patches)
+
+        condition_points = torch.cat((
+                                torch.cat(condition_dgcnn['points'].size(2)*[condition_dgcnn['points'][:,:,:2047]]), 
+                                (nocs_points.permute(0,2,1)).reshape(nocs_points.size(0) * nocs_points.size(2), nocs_points.size(1), 1)
+                                ), dim=2)
+        memory_limit_batch = 6
+
+        for i in range(0,condition_points.size(0),memory_limit_batch):
+            pretrained_encodings = model_ptdgcnn(condition_points[i:i+memory_limit_batch,:,:])
+            closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
+                                    pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
+            print(closests[0,:,0])
+            closests = torch.argsort(closests, dim=1)
+            # print(closests.size(), closests[0,0,:5])
+        print(pretrained_encodings.size())
+        exit()
+
         loss_pix = 0
         loss_gan = 0
 

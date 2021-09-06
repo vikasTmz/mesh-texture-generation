@@ -1,0 +1,92 @@
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=16, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
+Namespace(batch_size=32, dataset='modelnet40', dropout=0.5, emb_dims=1024, epochs=250, eval=True, exp_name='cls_2048_eval', k=40, lr=0.001, model='dgcnn', model_path='pretrained/model.cls.2048.t7', momentum=0.9, no_cuda=False, num_points=2048, scheduler='cos', seed=1, test_batch_size=1, use_sgd=True)
+Using GPU : 0 from 1 devices
