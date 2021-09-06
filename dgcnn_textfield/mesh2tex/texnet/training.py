@@ -283,7 +283,7 @@ class Trainer(BaseTrainer):
             closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
                                     pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
             closests = torch.argsort(closests, dim=1)
-            # print(closests.size(), closests[0,0,:5])
+            print(closests.size(), closests[0,0,:5])
         print(pretrained_encodings.size())
         exit()
 
