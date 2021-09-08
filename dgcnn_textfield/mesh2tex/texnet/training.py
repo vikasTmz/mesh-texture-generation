@@ -89,6 +89,8 @@ class Trainer(BaseTrainer):
         self.args = Args()
         device = torch.device("cuda")
         self.model_ptdgcnn = DGCNN_cls(self.args).to(device)
+        self.memory_limit_batch = 32
+        self.sample_size = 5
 
         print('w_pix: %f w_gan: %f w_vae: %f'
               % (self.w_pix, self.w_gan, self.w_vae))
@@ -272,26 +274,36 @@ class Trainer(BaseTrainer):
         img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                              condition_img, condition_dgcnn, random_patches=random_patches)
 
-        condition_points = torch.cat((
-                                torch.cat(condition_points.size(2)*[condition_points[:,:,:2047]]), 
-                                (query_points_trans.permute(0,2,1)).reshape(query_points_trans.size(0) * query_points_trans.size(2), query_points_trans.size(1), 1)
-                                ), dim=2)
-        memory_limit_batch = 6
+        with torch.no_grad():
+            condition_points = torch.cat((
+                                    torch.cat(query_points_trans.size(2)*[condition_points[:,:,: condition_dgcnn['points'].size(2)-1]]), 
+                                    (query_points_trans.permute(0,2,1)).reshape(query_points_trans.size(0) * query_points_trans.size(2), query_points_trans.size(1), 1)
+                                    ), dim=2)
 
-        for i in range(0,condition_points.size(0),memory_limit_batch):
-            pretrained_encodings = model_ptdgcnn(condition_points[i:i+memory_limit_batch,:,:])
-            closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
-                                    pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
-            closests = torch.argsort(closests, dim=1)
-            print(closests.size(), closests[0,0,:5])
-        print(pretrained_encodings.size())
-        exit()
+            batch_counter = 0
+            point_counter = 0
+            colors = torch.zeros(img_real.size())
+
+            for i in range(0,condition_points.size(0),self.memory_limit_batch):
+                pretrained_encodings = model_ptdgcnn(condition_points[i:i+self.memory_limit_batch,:,:])
+                closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
+                                        pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
+                closests = torch.argsort(closests, dim=2)
+                if point_counter + self.memory_limit_batch > condition_dgcnn['points'].size(2):
+                    point_counter = 0
+                    batch_counter += 1
+
+                colors[batch_counter,:,point_counter:point_counter+self.memory_limit_batch] = \
+                        torch.mean(condition_dgcnn['normals'][batch_counter,:,closests[:self.memory_limit_batch,0,:self.sample_size]], dim=2)
+                point_counter += self.memory_limit_batch
+
 
         loss_pix = 0
         loss_gan = 0
+        colors = colors.to(self.device)
 
         if self.pix_loss is True:
-            loss_pix = self.compute_loss(img_fake, img_real)
+            loss_pix = self.compute_loss(img_fake, img_real - colors)
         if self.gan_loss is True:
             d_fake = model_d(img_fake, depth, mesh_repr)  # ToDo: Modify this
             loss_gan = self.compute_gan_loss(d_fake, 1)
@@ -346,13 +358,21 @@ class Trainer(BaseTrainer):
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
         random_patches = batch['condition.patches'].to(self.device, dtype=torch.float)
+        query_points_trans = batch['2d.nocs_points_trans'].to(self.device, dtype=torch.float)
 
         mesh_repr = geometry.get_representation(batch, self.device)
 
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
                             'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
+        condition_points = batch['condition.nocs_points_trans'].to(self.device, dtype=torch.float)
+
         # Get model
+        model_ptdgcnn = self.model_ptdgcnn
+        model_ptdgcnn = nn.DataParallel(model_ptdgcnn)
+        model_ptdgcnn.load_state_dict(torch.load(self.args.model_path))
+        model_ptdgcnn = model_ptdgcnn.eval()
+
         model_g = self.model_g
         model_g.eval()
 
@@ -364,6 +384,29 @@ class Trainer(BaseTrainer):
             img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
                                 condition_img, condition_dgcnn, random_patches=random_patches)
 
+            condition_points = torch.cat((
+                        torch.cat(query_points_trans.size(2)*[condition_points[:,:,:condition_dgcnn['points'].size(2)-1]]), 
+                        (query_points_trans.permute(0,2,1)).reshape(query_points_trans.size(0) * query_points_trans.size(2), query_points_trans.size(1), 1)
+                        ), dim=2)
+
+            batch_counter = 0
+            point_counter = 0
+            colors = torch.zeros(img_real.size())
+
+            for i in range(0,condition_points.size(0),self.memory_limit_batch):
+                pretrained_encodings = model_ptdgcnn(condition_points[i:i+self.memory_limit_batch,:,:])
+                closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
+                                        pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
+                closests = torch.argsort(closests, dim=2)
+                if point_counter + self.memory_limit_batch > condition_dgcnn['points'].size(2):
+                    point_counter = 0
+                    batch_counter += 1
+
+                colors[batch_counter,:,point_counter:point_counter+self.memory_limit_batch] = \
+                        torch.mean(condition_dgcnn['normals'][batch_counter,:,closests[:self.memory_limit_batch,0,:self.sample_size]], dim=2)
+                point_counter += self.memory_limit_batch
+
+        colors = colors.to(self.device)
         # batch_size, _, N, M = mask.size()
         # img_fake = img_fake.view(batch_size, 3, N, M)
         # img_real = img_real.view(batch_size, 3, N, M)
@@ -373,7 +416,7 @@ class Trainer(BaseTrainer):
         
         # Derive metrics
         # ToDo: Iterate over 2048 points to compute this
-        loss_val = self.compute_loss(img_fake, img_real)
+        loss_val = self.compute_loss(img_fake, img_real - colors)
         ssim, l1 = 0.0, 0.0 #SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = 0.0 #feature_l1.calculate_feature_l1_given_tensors(
             # img_fake, img_real, img_real.size(0), True, 2048)

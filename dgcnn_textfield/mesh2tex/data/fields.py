@@ -155,7 +155,7 @@ class NOCSConditionalImagesField(Field):
 
         # Converts NOCS Map to pointcloud with color values being the texture
         ValidIdx = np.where(np.all(nocs_map!=[0,0,0], axis=-1))
-        nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=True)
+        nocs = ds.NOCSMap(nocs_map, texture * 255, RemoveBackground=True)
 
         texture = texture.transpose(2, 0, 1)
 
