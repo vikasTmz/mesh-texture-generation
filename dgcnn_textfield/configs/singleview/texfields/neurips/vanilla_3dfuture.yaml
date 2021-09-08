@@ -1,10 +1,10 @@
 method: texnet
 data:
-  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
   img_size: 256
 training:
-  out_dir: 'out/3dfuture_chair/Vanilla/'
+  out_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/vanilla_3dfuture/'
   batch_size: 6
   model_selection_metric: loss_val
   model_selection_mode: minimize
@@ -26,6 +26,7 @@ model:
   decoder: each_layer_c_larger
   encoder: resnet18 #{resnet18, imageDGCNN, or leave empty}
   geometry_encoder: resnet
+  conditioning_encoder: 
   local_geo: None #{GAUSS, ORG, SURFNORM, None}
   decoder_kwargs:
     leaky: True

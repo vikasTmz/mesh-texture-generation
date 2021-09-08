@@ -300,7 +300,6 @@ class Generator3D(object):
                             img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
                             img_fake_resize = torch.from_numpy(
                                 cv2.resize(img_fake_resize, (256, 256), interpolation=cv2.INTER_AREA))
-                            print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
                             save_image(torch.hstack((condition_img_resize,
                                                      img_real_resize.permute(2, 0, 1),
                                                      img_fake_resize.permute(2, 0, 1)))
@@ -308,6 +307,11 @@ class Generator3D(object):
                                     out_dir_fake,
                                     '%s%03d.png' % (model_names[j],
                                                     vidx * viewbatchsize + v)))
+                            print("LOSS: %s, Name: %s"%( 
+                                str(torch.nn.functional.l1_loss(img_fake_resize.float(), 
+                                    img_real_resize.float())), model_names[j]))
+
+
                 else:
                     orig_img = batch['2d.orig_img'].to(self.device)
                     self.model.eval()
@@ -330,33 +334,52 @@ class Generator3D(object):
 
                     xsrc = torch.squeeze(img_fake)
                     xsrc = torch.transpose(xsrc, 0, 1)
-                    import pdb
-                    pdb.set_trace()
+                    # import pdb
+                    # pdb.set_trace()
 
                     vis = torch.zeros(img_size ** 2, 3, dtype=xsrc.dtype).scatter_(0, map.cpu(), xsrc.cpu())
                     vis = torch.transpose(vis, 0, 1)
                     vis = torch.reshape(vis, (3, img_size, img_size))
 
-                    if len(condition_img.size()) != 1:
-                        save_image(
-                            condition_img[j].cpu(),
-                            os.path.join(out_dir_condition,
-                                         '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
-                                                             str(self.cfg['generation']['cond_view']))))
+                    # if len(condition_img.size()) != 1:
+                    #     save_image(
+                    #         condition_img[j].cpu(),
+                    #         os.path.join(out_dir_condition,
+                    #                      '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                    #                                          str(self.cfg['generation']['cond_view']))))
 
-                    # orig_img = torch.squeeze(orig_img)
-                    # orig_img = torch.reshape(orig_img, (3, 256, 256))
-                    save_image(
-                        torch.squeeze(orig_img),
-                        os.path.join(
-                            out_dir_real,
-                            '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
-                                                str(self.cfg['generation']['cond_view']))))
-                    save_image(
-                        vis.cpu(),
-                        os.path.join(
+                    # # orig_img = torch.squeeze(orig_img)
+                    # # orig_img = torch.reshape(orig_img, (3, 256, 256))
+                    # save_image(
+                    #     torch.squeeze(orig_img),
+                    #     os.path.join(
+                    #         out_dir_real,
+                    #         '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                    #                             str(self.cfg['generation']['cond_view']))))
+                    # save_image(
+                    #     vis.cpu(),
+                    #     os.path.join(
+                    #         out_dir_fake,
+                    #         '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                    #                             str(self.cfg['generation']['cond_view']))))
+
+
+                    condition_img_resize = condition_img[j].cpu()
+                    img_real_resize = torch.squeeze(orig_img).cpu().data.numpy()
+                    img_real_resize = np.transpose(img_real_resize, (1, 2, 0))
+                    img_real_resize = torch.from_numpy(
+                        cv2.resize(img_real_resize, (256, 256), interpolation=cv2.INTER_AREA))
+                    img_fake_resize = vis.cpu().data.numpy()
+                    img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
+                    img_fake_resize = torch.from_numpy(
+                        cv2.resize(img_fake_resize, (256, 256), interpolation=cv2.INTER_AREA))
+                    save_image(torch.hstack((condition_img_resize,
+                                             img_real_resize.permute(2, 0, 1),
+                                             img_fake_resize.permute(2, 0, 1)))
+                               , os.path.join(
                             out_dir_fake,
-                            '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                             '%s_Q%s_C%s.png' % (model_names[j],
+                                                str(self.cfg['generation']['query_view']),
                                                 str(self.cfg['generation']['cond_view']))))
 
                     if print_pix_L1:
@@ -364,7 +387,7 @@ class Generator3D(object):
                         # loss = F.l1_loss(img_fake.float(), img_real_subsample.float())
                         # weighting:
                         # loss = self.w_pix * loss_pix + self.w_gan * loss_gan
-                        print("     -LOSS:  ", str(loss.item()))
+                        print("LOSS: %s, Name: %s" %(str(loss.item()), model_names[j]))
 
                     break
 

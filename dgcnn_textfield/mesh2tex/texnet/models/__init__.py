@@ -172,8 +172,8 @@ class TextureNetwork(nn.Module):
         # print(geosize, condsize, querysize)
         num_iterations = 1
         setquerysize = querysize
-        print_pix_L1 = None
-        queryiteration = None
+        # print_pix_L1 = None
+        # queryiteration = None
         if queryiteration_cfg is not None:
             queryiteration = queryiteration_cfg['queryiteration']
             print_pix_L1 = queryiteration_cfg['print_pix_L1']
@@ -222,7 +222,7 @@ class TextureNetwork(nn.Module):
 
                 if self.encoder_type == 'resnet18':
                     z = self.encode(condition_img)
-                    z['global'] = z['global'].cuda()
+                    z['global'] = z['global'].cuda() * 0
                 if self.encoder_type == 'patchfeatures':
                     z = self.encode(condition_img, random_patches)
                     z['activations'] = z['activations'].cuda()
@@ -238,6 +238,8 @@ class TextureNetwork(nn.Module):
                 z = self.get_z_from_prior((batch_size,), sample=sample)
 
             # Get Shape embeddings (global and local)
+            dgcnn_input = geometry
+
             if self.combined and self.conditioning_encoder is None:
 
                 """
@@ -298,7 +300,8 @@ class TextureNetwork(nn.Module):
             #     print(torch.mean(i).item(), torch.std(i).item())
             # breakpoint()
             geom_descr = self.encode_geometry(dgcnn_input)
-            geom_descr = retrieve_local_encodings(geom_descr, start_index)
+            if 'local' in geom_descr:
+                geom_descr = retrieve_local_encodings(geom_descr, start_index)
             # for i in [geom_descr['global'],  geom_descr['local']]:
             #     print(torch.mean(i).item(), torch.std(i).item())
             # breakpoint()
@@ -326,7 +329,7 @@ class TextureNetwork(nn.Module):
             if print_pix_L1:
                 imgslice = img_real[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]  # GEN:
                 loss_it = F.l1_loss(xpred.float(), imgslice.float())  # GEN:
-                print("loss_it ", i, ":", loss_it.item(), " ; ", imgslice.shape[-1])  # GEN:
+                # print("loss_it ", i, ":", loss_it.item(), " ; ", imgslice.shape[-1])  # GEN:
             if i == 0:
                 x = xpred
                 if self.vis_savefeatures_dir is not None:

@@ -29,7 +29,7 @@ class Resnet18(nn.Module):
         else:
             raise ValueError('z_dim must be 512 if use_linear is False')
 
-    def forward(self, x):
+    def forward(self, x, random_patches=None):
         if self.normalize:
             x = normalize_imagenet(x)
         net = self.features(x)

@@ -3,12 +3,12 @@ inherit_from: configs/singleview/texfields/neurips/feature_fusion_splitDGCNN_PE_
 data:
   path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
-  img_size: 128
+  img_size: 256
 model:
   model_url: 
 generation:
   batch_size: 1
-  queryiteration: False #iterate over randomly ordered non-background subsamples of query points to construct visualization
+  queryiteration: True #iterate over randomly ordered non-background subsamples of query points to construct visualization
   setquerysize: 2048 #standard size of randomly ordered subsamples of query points used in queryiteration
   fullqueryimage: True #generate entire image (rather than a random subsample of query points with size querysize)
   print_pix_L1: True #print masked L1 pixel loss of predicted texture (along with each subsample's L1 loss)
@@ -18,7 +18,7 @@ generation:
   cond_view: 0
 test:
   model_file: model_best.pt
-  vis_dir: '/media/andy/Elements/texturefield_results/neurips/feature_fusion_splitDGCNN_PE_FiLM_fixed/vis_best_test'
+  vis_dir: '/media/andy/Elements/texturefield_results/neurips/feature_fusion_splitDGCNN_PE_FiLM_ImgEnc/vis_best_test-NoglobalEnc-_quer-2_cond-0'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'
