@@ -37,8 +37,6 @@ class SubsamplePointcloud(object):
         data_out = data.copy()
         points = data[None]
         normals = data['normals']
-        if 'texture' in data:
-            texture = data['texture']
 
         # np.random.seed(self.N)
         if self.N > points.shape[1]:
@@ -46,45 +44,20 @@ class SubsamplePointcloud(object):
         else:
             indices = np.random.default_rng().choice(points.shape[1], size=self.N, replace=False)
 
-        if 'indices' in data_out and 'patches' in data_out:
-            '''
-                Extract patches around randomly sampled points
-            '''
-            c,w,h = data_out['img'].shape
-            patch_size = 10
-            K = int(np.floor(patch_size/2.0))
-            
-            # Pad image to allow padding at boundary points
-            data_out['img'] = \
-                np.array([np.pad(x,(K,K),'constant',constant_values=(0)) \
-                for x in data_out['img']])
-            
-            R = np.arange(-K,K+1)
-            
-            # Fast padding: add K to random index due to padded boundary
-            patches_r = np.take(data_out['img'][0], R[:,None] * h + R + \
-                ((data_out['indices'][0][indices] + K) * h + \
-                (data_out['indices'][1][indices] + K))[:,None,None])
-            
-            patches_g = np.take(data_out['img'][1], R[:,None] * h + R + \
-                ((data_out['indices'][0][indices] + K) * h + \
-                (data_out['indices'][1][indices] + K))[:,None,None])
-
-            patches_b = np.take(data_out['img'][2], R[:,None] * h + R + \
-                ((data_out['indices'][0][indices] + K) * h + \
-                (data_out['indices'][1][indices] + K))[:,None,None])
-
-            n,pw,ph = patches_r.shape
-            patches = np.zeros((n,3,pw,ph))
-            patches[:,0,:,:] = patches_r
-            patches[:,1,:,:] = patches_g
-            patches[:,2,:,:] = patches_b
-            data_out['patches'] = patches
-
         data_out[None] = points[:, indices]
         data_out['normals'] = normals[:, indices]
+
         if 'texture' in data:
-            data_out['texture'] = texture[:, indices]
+            data_out['texture'] = data['texture'][:, indices]
+
+        if 'pretrained' in data:
+            data_out['pretrained'] = data['pretrained'][:, indices]
+
+        if 'feat_heatmap' in data:
+            data_out['feat_heatmap'] = data['feat_heatmap'][:, indices]
+
+        if 'eucld_heatmap' in data:
+            data_out['eucld_heatmap'] = data['eucld_heatmap'][:, indices]
 
         return data_out
 

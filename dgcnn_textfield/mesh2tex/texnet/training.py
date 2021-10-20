@@ -242,11 +242,6 @@ class Trainer(BaseTrainer):
         model_d = self.model_d
         model_g = self.model_g
 
-        model_ptdgcnn = self.model_ptdgcnn
-        model_ptdgcnn = nn.DataParallel(model_ptdgcnn)
-        model_ptdgcnn.load_state_dict(torch.load(self.args.model_path))
-        model_ptdgcnn = model_ptdgcnn.eval()
-
         model_d.train()
         model_g.train()
 
@@ -259,51 +254,31 @@ class Trainer(BaseTrainer):
         # Get data
         nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
+
+        nocs_pretrained = batch['2d.nocs_pretrained'].to(self.device, dtype=torch.float)
+        nocs_feat_heatmap = batch['2d.nocs_feat_heatmap'].to(self.device, dtype=torch.float)
+        nocs_eucld_heatmap = batch['2d.nocs_eucld_heatmap'].to(self.device, dtype=torch.float)
+
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
-        random_patches = batch['condition.patches'].to(self.device, dtype=torch.float)
-        query_points_trans = batch['2d.nocs_points_trans'].to(self.device, dtype=torch.float)
         
         mesh_repr = geometry.get_representation(batch, self.device)
         
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points':  batch['condition.nocs_points'].to(self.device, dtype=torch.float),
                             'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
-        condition_points = batch['condition.nocs_points_trans'].to(self.device, dtype=torch.float)
+
         # Loss on fake
-        img_fake = model_g(nocs_points, nocs_normals, mask, mesh_repr,
-                             condition_img, condition_dgcnn, random_patches=random_patches)
-
-        with torch.no_grad():
-            condition_points = torch.cat((
-                                    torch.cat(query_points_trans.size(2)*[condition_points[:,:,: condition_dgcnn['points'].size(2)-1]]), 
-                                    (query_points_trans.permute(0,2,1)).reshape(query_points_trans.size(0) * query_points_trans.size(2), query_points_trans.size(1), 1)
-                                    ), dim=2)
-
-            batch_counter = 0
-            point_counter = 0
-            colors = torch.zeros(img_real.size())
-
-            for i in range(0,condition_points.size(0),self.memory_limit_batch):
-                pretrained_encodings = model_ptdgcnn(condition_points[i:i+self.memory_limit_batch,:,:])
-                closests = torch.cdist(pretrained_encodings[:,:,-1:].permute(0,2,1),
-                                        pretrained_encodings[:,:,:-1].permute(0,2,1),p=2)
-                closests = torch.argsort(closests, dim=2)
-                if point_counter + self.memory_limit_batch > condition_dgcnn['points'].size(2):
-                    point_counter = 0
-                    batch_counter += 1
-
-                colors[batch_counter,:,point_counter:point_counter+self.memory_limit_batch] = \
-                        torch.mean(condition_dgcnn['normals'][batch_counter,:,closests[:self.memory_limit_batch,0,:self.sample_size]], dim=2)
-                point_counter += self.memory_limit_batch
-
+        img_fake = model_g(nocs_points, nocs_normals,
+                            mask, mesh_repr,
+                            condition_img, condition_dgcnn)
 
         loss_pix = 0
         loss_gan = 0
         colors = colors.to(self.device)
 
         if self.pix_loss is True:
-            loss_pix = self.compute_loss(img_fake, img_real - colors)
+            loss_pix = self.compute_loss(img_fake, img_real - nocs_pretrained)
         if self.gan_loss is True:
             d_fake = model_d(img_fake, depth, mesh_repr)  # ToDo: Modify this
             loss_gan = self.compute_gan_loss(d_fake, 1)

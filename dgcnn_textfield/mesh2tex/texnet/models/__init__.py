@@ -65,8 +65,10 @@ class TextureNetwork(nn.Module):
 
         # self.viewpoint = 0
 
-    def forward(self, nocs_points, nocs_normals, mask, geometry,
-                condition_img=None, condition_dgcnn=None, random_patches=None, z=None, sample=True,
+    def forward(self, nocs_points, nocs_normals,
+                mask, geometry,
+                condition_img=None, condition_dgcnn=None,
+                z=None, sample=True, random_patches=None,
                 img_real=None, queryiteration_cfg=None):
         """Generate an image .
 
@@ -225,8 +227,6 @@ class TextureNetwork(nn.Module):
                 if self.encoder_type == 'patchfeatures':
                     z = self.encode(condition_img, random_patches)
                     z['activations'] = z['activations'].cuda()
-                    # for _b in range(batch_size):
-                    #     z['activations'][_b,:]
                 elif self.encoder_type == 'imageDGCNN':
                     z = self.encode(condition_dgcnn)
                     z['global'] = z['global'].cuda()
@@ -294,15 +294,11 @@ class TextureNetwork(nn.Module):
 
                 condition_descr = self.conditioning_encoder(dgcnn_input_cond)
                 condition_descr = retrieve_local_encodings(condition_descr, self.cond_subsampling)
-            # for i in [dgcnn_input['points'], dgcnn_input['normals']]:
-            #     print(torch.mean(i).item(), torch.std(i).item())
-            # breakpoint()
+
             geom_descr = self.encode_geometry(dgcnn_input)
             if 'local' in geom_descr:
                 geom_descr = retrieve_local_encodings(geom_descr, start_index)
-            # for i in [geom_descr['global'],  geom_descr['local']]:
-            #     print(torch.mean(i).item(), torch.std(i).item())
-            # breakpoint()
+
 
             if self.conditioning_encoder is not None:
                 # ZERO-OUT GEOMETRIC OR CONDITIONING FEATURES BEFORE PASSING TO DECODER:
@@ -319,11 +315,9 @@ class TextureNetwork(nn.Module):
                     geom_descr['local'], condition_descr['local']
                 ], dim=1)
 
+            # TextureField Decoder
             xpred = self.decode(npslice, geom_descr, z)
-            # print("========")
-            # for j in [npslice, geom_descr['global'],  geom_descr['local'], xpred]:
-            #     print(torch.mean(j).item(), torch.std(j).item())
-            # breakpoint()
+
             if print_pix_L1:
                 imgslice = img_real[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]  # GEN:
                 loss_it = F.l1_loss(xpred.float(), imgslice.float())  # GEN:

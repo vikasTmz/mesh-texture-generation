@@ -184,7 +184,7 @@ def get_dataset(mode, cfg, input_sampling=True):
     cond_transform = transforms.Compose(cond_transform)
     texfield_transform = transforms.Compose(texfield_transform)
 
-    affine_transform = transforms.Compose([data.AffineTransform()])
+    affine_transform = None #transforms.Compose([data.AffineTransform()])
 
     if mode == 'train':
         fields = {

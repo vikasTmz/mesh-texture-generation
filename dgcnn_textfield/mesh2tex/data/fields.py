@@ -154,7 +154,7 @@ class NOCSConditionalImagesField(Field):
         ### ///
 
         # Converts NOCS Map to pointcloud with color values being the texture
-        ValidIdx = np.where(np.all(nocs_map!=[0,0,0], axis=-1))
+        # ValidIdx = np.where(np.all(nocs_map!=[0,0,0], axis=-1))
         nocs = ds.NOCSMap(nocs_map, texture * 255, RemoveBackground=True)
 
         texture = texture.transpose(2, 0, 1)
@@ -162,9 +162,7 @@ class NOCSConditionalImagesField(Field):
         # transpose NOCS PC
         temp_data = {None: nocs.Points.transpose(1, 0),
                      'normals': nocs.Colors.transpose(1, 0),
-                     'indices': ValidIdx,
-                     'img':texture,
-                     'patches':None}
+                     'img':texture}
 
         if self.transform_nocs is not None:
             temp_data = self.transform_nocs(temp_data)
@@ -172,9 +170,7 @@ class NOCSConditionalImagesField(Field):
         data = {
             'img': texture,
             'nocs_points': temp_data[None],
-            'nocs_colors': temp_data['normals'],
-            'patches': temp_data['patches'],
-            'nocs_points_trans': self.affine_transform(temp_data[None])
+            'nocs_colors': temp_data['normals']
         }
 
         return data
@@ -199,10 +195,16 @@ class PointCloudField(Field):
 
         points = pointcloud_dict['points'].astype(np.float32)
         normals = pointcloud_dict['normals'].astype(np.float32)
+        pretrained = pointcloud_dict['pretrained'].astype(np.float32)
+        feat_heatmap = pointcloud_dict['feat_heatmap'].astype(np.float32)
+        eucld_heatmap = pointcloud_dict['eucld_heatmap'].astype(np.float32)
 
         data = {
             None: points.T,
             'normals': normals.T,
+            'pretrained': pretrained.T,
+            'feat_heatmap': feat_heatmap.T,
+            'eucld_heatmap': eucld_heatmap.T
         }
 
         if self.with_transforms:
@@ -276,6 +278,12 @@ class NOCSTextureField(Field):
         files_nocs.sort()
         files_normal = glob.glob(os.path.join(folder_img, '*_normal.%s' % self.extension_nocs))
         files_normal.sort()
+        files_pretrained = glob.glob(os.path.join(folder_img, '*_pretrained.%s' % self.extension_nocs))
+        files_pretrained.sort()
+        files_feat_heatmap = glob.glob(os.path.join(folder_img, '*_feat_heatmap.%s' % self.extension_nocs))
+        files_feat_heatmap.sort()
+        files_eucld_heatmap = glob.glob(os.path.join(folder_img, '*_eucld_heatmap.%s' % self.extension_nocs))
+        files_eucld_heatmap.sort()
 
         # why random views?
         if self.random_view:
@@ -286,6 +294,9 @@ class NOCSTextureField(Field):
         filename_texture = files_texture[idx_img]
         filename_nocs = files_nocs[idx_img]
         filename_normal = files_normal[idx_img]
+        filename_pretrained = files_pretrained[idx_img]
+        filename_feat_heatmap = files_feat_heatmap[idx_img]
+        filename_eucld_heatmap = files_eucld_heatmap[idx_img]
 
         texture = imageio.imread(filename_texture, **self.imageio_kwargs)
         texture = np.asarray(texture)
@@ -309,6 +320,21 @@ class NOCSTextureField(Field):
         elif normals.shape[2] == 4:
             normals = normals[:, :, :3]
 
+        pretrained = imageio.imread(filename_pretrained, **self.imageio_kwargs)
+        pretrained = np.asarray(pretrained)
+        if pretrained.shape[2] == 4:
+            pretrained = pretrained[:, :, :3]
+
+        feat_heatmap = imageio.imread(filename_feat_heatmap, **self.imageio_kwargs)
+        feat_heatmap = np.asarray(feat_heatmap)
+        if feat_heatmap.shape[2] == 4:
+            feat_heatmap = feat_heatmap[:, :, :3]
+
+        eucld_heatmap = imageio.imread(filename_eucld_heatmap, **self.imageio_kwargs)
+        eucld_heatmap = np.asarray(eucld_heatmap)
+        if eucld_heatmap.shape[2] == 4:
+            eucld_heatmap = eucld_heatmap[:, :, :3]
+
         # Converts NOCS Map to pointcloud with color values being the surface normals
         if self.transform_nocs is not None:
             remove_background = True
@@ -319,10 +345,33 @@ class NOCSTextureField(Field):
             texture = self.transform_texture(texture)
             nocs_map = self.transform_texture(nocs_map)
             normals = self.transform_texture(normals)
+            pretrained = self.transform_texture(pretrained)
+            feat_heatmap = self.transform_texture(feat_heatmap)
+            eucld_heatmap = self.transform_texture(eucld_heatmap)
 
         nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=remove_background)
-        # HACK: Same step but to get pc -> texture mapping
+
+       # transpose NOCS PC
+        nocs_pc = nocs.Points.transpose(1, 0)
+        nocs_normals = nocs.Colors.transpose(1, 0)
+        '''
+            HACK: START Same step but to get pc -> __ mapping
+        '''
         _nocs = ds.NOCSMap(nocs_map, texture, RemoveBackground=remove_background)
+        nocs_texture = _nocs.Colors.transpose(1, 0)
+
+        _nocs = ds.NOCSMap(nocs_map, pretrained, RemoveBackground=remove_background)
+        nocs_pretrained = _nocs.Colors.transpose(1, 0)
+
+        _nocs = ds.NOCSMap(nocs_map, feat_heatmap, RemoveBackground=remove_background)
+        nocs_feat_heatmap = _nocs.Colors.transpose(1, 0)
+
+        _nocs = ds.NOCSMap(nocs_map, eucld_heatmap, RemoveBackground=remove_background)
+        nocs_eucld_heatmap = _nocs.Colors.transpose(1, 0)
+        '''
+            HACK: END Same step but to get pc -> __ mapping
+        '''
+
 
         if texture.dtype == np.uint8:
             texture = texture.astype(np.float32) / 255
@@ -332,19 +381,14 @@ class NOCSTextureField(Field):
         mask = (texture != [0, 0, 0]).astype("float")
         texture = texture.transpose(2, 0, 1)
         mask = mask.transpose(2, 0, 1)
-        # transpose NOCS PC
-        nocs_pc = nocs.Points.transpose(1, 0)
-        nocs_normals = nocs.Colors.transpose(1, 0)
-        nocs_texture = _nocs.Colors.transpose(1, 0)
-
-        # Ignore: Values in the image are from range [0...255], thus dividing by 255.
-        # nocs_pc /= 255
-        # nocs_normals /= 255
 
         # transpose NOCS PC
         temp_data = {None: nocs_pc,
                      'normals': nocs_normals,
-                     'texture': nocs_texture
+                     'texture': nocs_texture,
+                     'pretrained': nocs_pretrained,
+                     'feat_heatmap': nocs_feat_heatmap,
+                     'eucld_heatmap': nocs_eucld_heatmap
         }
 
         # if using query iteration to visualize then pass all query points (in order)
@@ -356,7 +400,9 @@ class NOCSTextureField(Field):
             'mask': mask,
             'nocs_points': temp_data[None],
             'nocs_normals': temp_data['normals'],
-            'nocs_points_trans': self.affine_transform(temp_data[None])
+            'nocs_pretrained': temp_data['pretrained'],
+            'nocs_feat_heatmap': temp_data['feat_heatmap'],
+            'nocs_eucld_heatmap': temp_data['eucld_heatmap']
         }
         # when vis w/query iteration, add texture below for printing original, gt image
         if self.queryiteration:
@@ -390,11 +436,21 @@ class NOCSTextureVisualizeField(Field):
         files_nocs.sort()
         files_normal = glob.glob(os.path.join(folder_img, '*_normal.%s' % self.extension_nocs))
         files_normal.sort()
+        files_pretrained = glob.glob(os.path.join(folder_img, '*_pretrained.%s' % self.extension_nocs))
+        files_pretrained.sort()
+        files_feat_heatmap = glob.glob(os.path.join(folder_img, '*_feat_heatmap.%s' % self.extension_nocs))
+        files_feat_heatmap.sort()
+        files_eucld_heatmap = glob.glob(os.path.join(folder_img, '*_eucld_heatmap.%s' % self.extension_nocs))
+        files_eucld_heatmap.sort()
 
         texture_all = []
         mask_all = []
         nocs_all = []
         normal_all = []
+        pretrained_all = []
+        feat_heatmap_all = []
+        eucld_heatmap_all = []
+
         # _ids = [i for i in range(len(files_texture))]
         # random.shuffle(_ids)
         if self.mode == "test":
@@ -406,6 +462,9 @@ class NOCSTextureVisualizeField(Field):
             filename_texture = files_texture[i]
             filename_nocs = files_nocs[i]
             filename_normal = files_normal[i]
+            filename_pretrained = files_pretrained[i]
+            filename_feat_heatmap = files_feat_heatmap[i]
+            filename_eucld_heatmap = files_eucld_heatmap[i]            
 
             texture = imageio.imread(filename_texture, **self.imageio_kwargs)
             texture = np.asarray(texture)
@@ -429,6 +488,23 @@ class NOCSTextureVisualizeField(Field):
             elif normals.shape[2] == 4:
                 normals = normals[:, :, :3]
 
+            pretrained = imageio.imread(filename_pretrained, **self.imageio_kwargs)
+            pretrained = np.asarray(pretrained)
+            if pretrained.shape[2] == 4:
+                pretrained = pretrained[:, :, :3]
+
+            feat_heatmap = imageio.imread(filename_feat_heatmap, **self.imageio_kwargs)
+            feat_heatmap = np.asarray(feat_heatmap)
+            if feat_heatmap.shape[2] == 4:
+                feat_heatmap = feat_heatmap[:, :, :3]
+
+            eucld_heatmap = imageio.imread(filename_eucld_heatmap, **self.imageio_kwargs)
+            eucld_heatmap = np.asarray(eucld_heatmap)
+            if eucld_heatmap.shape[2] == 4:
+                eucld_heatmap = eucld_heatmap[:, :, :3]
+
+
+
             if texture.dtype == np.uint8:
                 texture = texture.astype(np.float32) / 255
             else:
@@ -438,6 +514,9 @@ class NOCSTextureVisualizeField(Field):
                 texture = self.transform_texture(texture)
                 nocs_map = self.transform_texture(nocs_map)
                 normals = self.transform_texture(normals)
+                pretrained = self.transform_texture(pretrained)
+                feat_heatmap = self.transform_texture(feat_heatmap)
+                eucld_heatmap = self.transform_texture(eucld_heatmap)
 
             # Converts NOCS Map to pointcloud with color values being the surface normals
             nocs = ds.NOCSMap(nocs_map, normals, RemoveBackground=False)
@@ -449,20 +528,37 @@ class NOCSTextureVisualizeField(Field):
             nocs_pc = nocs.Points.transpose(1, 0)
             nocs_normals = nocs.Colors.transpose(1, 0)
 
-            # Ignore: Values in the image are from range [0...255], thus dividing by 255.
-            # nocs_pc /= 255
-            # nocs_normals /= 255
+            '''
+                HACK: START Same step but to get pc -> __ mapping
+            '''
+            _nocs = ds.NOCSMap(nocs_map, pretrained, RemoveBackground=remove_background)
+            nocs_pretrained = _nocs.Colors.transpose(1, 0)
+
+            _nocs = ds.NOCSMap(nocs_map, feat_heatmap, RemoveBackground=remove_background)
+            nocs_feat_heatmap = _nocs.Colors.transpose(1, 0)
+
+            _nocs = ds.NOCSMap(nocs_map, eucld_heatmap, RemoveBackground=remove_background)
+            nocs_eucld_heatmap = _nocs.Colors.transpose(1, 0)
+            '''
+                HACK: END Same step but to get pc -> __ mapping
+            '''
 
             texture_all.append(texture)
             mask_all.append(mask)
             nocs_all.append(nocs_pc)
             normal_all.append(nocs_normals)
+            pretrained_all.append(nocs_pretrained)
+            feat_heatmap_all.append(nocs_feat_heatmap)
+            eucld_heatmap_all.append(nocs_eucld_heatmap)
 
         data = {
             'img': np.stack(texture_all),
             'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
             'nocs_normals': np.stack(normal_all)
+            'nocs_pretrained': np.stack(pretrained_all),
+            'nocs_feat_heatmap': np.stack(feat_heatmap_all),
+            'nocs_eucld_heatmap': np.stack(eucld_heatmap_all)
         }
 
         return data
