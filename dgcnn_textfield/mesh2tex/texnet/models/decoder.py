@@ -86,7 +86,7 @@ class DecoderEachLayerC(nn.Module):
         return out
 
 class DecoderEachLayerCLarger(nn.Module):
-    def __init__(self, c_dim=128, z_dim=128, dim=3,
+    def __init__(self, c_dim=128, z_dim=128, dim=12,
                  hidden_size=128, leaky=True, 
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
@@ -145,7 +145,7 @@ class DecoderEachLayerCLarger(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_out.weight)
 
-    def forward(self, p, geom_descr, image_descr, **kwargs):
+    def forward(self, p, nptr, nfmap, nemap, geom_descr, image_descr, **kwargs):
 
         batch_size, D, T = p.size()
         z = image_descr['global']
@@ -158,6 +158,9 @@ class DecoderEachLayerCLarger(nn.Module):
                 cz = torch.cat([c, z], dim=1) # concat global features
         else:
             cz = z
+
+        ## New input
+        p = torch.cat([p, nptr, nfmap, nemap], dim=1)
 
         p = p.type(torch.float)
         net = self.conv_p(p)

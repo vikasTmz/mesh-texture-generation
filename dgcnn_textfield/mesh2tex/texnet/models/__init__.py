@@ -66,6 +66,7 @@ class TextureNetwork(nn.Module):
         # self.viewpoint = 0
 
     def forward(self, nocs_points, nocs_normals,
+                nocs_pretrained, nocs_feat_heatmap, nocs_eucld_heatmap,
                 mask, geometry,
                 condition_img=None, condition_dgcnn=None,
                 z=None, sample=True, random_patches=None,
@@ -208,6 +209,9 @@ class TextureNetwork(nn.Module):
         for i in range(num_iterations):
             npslice = nocs_points[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
             nnslice = nocs_normals[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
+            nptrslice = nocs_pretrained[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
+            nfmapslice = nocs_feat_heatmap[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
+            nemapslice = nocs_eucld_heatmap[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]
 
             # initialize
             z = {'global': None, 'local': None, 'activations': None}
@@ -316,7 +320,10 @@ class TextureNetwork(nn.Module):
                 ], dim=1)
 
             # TextureField Decoder
-            xpred = self.decode(npslice, geom_descr, z)
+            xpred = self.decode(
+                                npslice, 
+                                nptrslice, nfmapslice, nemapslice,
+                                geom_descr, z)
 
             if print_pix_L1:
                 imgslice = img_real[:, :, i * setquerysize:min((i + 1) * setquerysize, querysize)]  # GEN:
@@ -448,7 +455,7 @@ class TextureNetwork(nn.Module):
         geom_descr = self.geometry_encoder(geometry)
         return geom_descr
 
-    def decode(self, loc3d, c, z):
+    def decode(self, loc3d, nptr, nfmap, nemap, c, z):
         """Decode image from 3D locations, conditional encoding and latent
         encoding.
 
@@ -466,7 +473,7 @@ class TextureNetwork(nn.Module):
             rgb (torch.FloatTensor): tensor of size B x 3 x N representing
                 color at given 3d locations
         """
-        rgb = self.decoder(loc3d, c, z)
+        rgb = self.decoder(loc3d, nptr, nfmap, nemap, c, z)
         return rgb
 
     def depth_map_to_3d(self, depth, cam_K, cam_W):
@@ -489,56 +496,7 @@ class TextureNetwork(nn.Module):
         assert (depth.size(1) == 1)
         batch_size, _, N, M = depth.size()
         device = depth.device
-        # Turn depth around. This also avoids problems with inplace operations
-        depth = -depth.permute(0, 1, 3, 2)
-
-        zero_one_row = torch.tensor([[0., 0., 0., 1.]])
-        zero_one_row = zero_one_row.expand(batch_size, 1, 4).to(device)
-
-        # add row to world mat
-        cam_W = torch.cat((cam_W, zero_one_row), dim=1)
-
-        # clean depth image for mask
-        mask = (depth.abs() != float("Inf")).float()
-        depth[depth == float("Inf")] = 0
-        depth[depth == -1 * float("Inf")] = 0
-
-        # 4d array to 2d array k=N*M
-        d = depth.reshape(batch_size, 1, N * M)
-
-        # create pixel location tensor
-        px, py = torch.meshgrid([torch.arange(0, N), torch.arange(0, M)])
-        px, py = px.to(device), py.to(device)
-
-        p = torch.cat((
-            px.expand(batch_size, 1, px.size(0), px.size(1)),
-            (M - py).expand(batch_size, 1, py.size(0), py.size(1))
-        ), dim=1)
-        p = p.reshape(batch_size, 2, py.size(0) * py.size(1))
-        p = (p.float() / M * 2)
-
-        # create terms of mapping equation x = P^-1 * d*(qp - b)
-        P = cam_K[:, :2, :2].float().to(device)
-        q = cam_K[:, 2:3, 2:3].float().to(device)
-        b = cam_K[:, :2, 2:3].expand(batch_size, 2, d.size(2)).to(device)
-        Inv_P = torch.inverse(P).to(device)
-
-        rightside = (p.float() * q.float() - b.float()) * d.float()
-        x_xy = torch.bmm(Inv_P, rightside)
-
-        # add depth and ones to location in world coord system
-        x_world = torch.cat((x_xy, d, torch.ones_like(d)), dim=1)
-
-        # derive loactoion in object coord via loc3d = W^-1 * x_world
-        Inv_W = torch.inverse(cam_W)
-        loc3d = torch.bmm(
-            Inv_W.expand(batch_size, 4, 4),
-            x_world
-        ).reshape(batch_size, 4, N, M)
-
-        loc3d = loc3d[:, :3].to(device)
-        mask = mask.to(device)
-        return loc3d, mask
+        return None
 
     def get_z_from_prior(self, size=torch.Size([]), sample=True):
         """Draw latent code z from prior either using sampling or

@@ -245,7 +245,7 @@ def get_dataset(mode, cfg, input_sampling=True):
                     'png', random_view=qrandview, query_view=query_view, queryiteration=queryiteration),
                 'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
                 'condition': data.NOCSConditionalImagesField(cond_dir,
-                                                             transform_img_input, cond_transform, 'png', 'png', random_view=crandview,
+                                                             transform_img_input, cond_transform, 'png', 'png', random_view=True,
                                                              cond_view=cond_view),
                 'idx': data.IndexField(),
             }
@@ -262,7 +262,7 @@ def get_dataset(mode, cfg, input_sampling=True):
         else:
             fields = {
                 '2d': data.NOCSTextureVisualizeField(
-                    'visualize/image',
+                    'image',
                     transform_img, 'png',
                     'png', mode_, random_view=True
                     ),

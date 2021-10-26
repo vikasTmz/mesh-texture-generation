@@ -130,26 +130,22 @@ class Generator3D(object):
         # Get data
         nocs_points = batch['2d.nocs_points'].to(self.device, dtype=torch.float)
         nocs_normals = batch['2d.nocs_normals'].to(self.device, dtype=torch.float)
+
+        nocs_pretrained = batch['2d.nocs_pretrained'].to(self.device, dtype=torch.float)
+        nocs_feat_heatmap = batch['2d.nocs_feat_heatmap'].to(self.device, dtype=torch.float)
+        nocs_eucld_heatmap = batch['2d.nocs_eucld_heatmap'].to(self.device, dtype=torch.float)
+
         img_real = batch['2d.img'].to(self.device)
         mask = batch['2d.mask'].to(self.device)
 
         condition_img = batch['condition.img'].to(self.device)
         condition_dgcnn = {'points': batch['condition.nocs_points'].to(self.device, dtype=torch.float),
                            'normals': batch['condition.nocs_colors'].to(self.device, dtype=torch.float)}
-        random_patches = batch['condition.patches'].to(self.device, dtype=torch.float)
 
         mesh_repr = geometry.get_representation(batch, self.device)
         mesh_points = mesh_repr['points']
         mesh_normals = mesh_repr['normals']
 
-        # for i in [mesh_repr['points'], mesh_repr['normals'], condition_dgcnn['points'],
-        #           condition_dgcnn['normals']]:
-        #     print(torch.mean(i).item(), torch.min(i).item(), torch.max(i).item())
-
-        # depth = batch['2d.depth']
-        # img_real = batch['2d.img']
-        # cam_K = batch['2d.camera_mat']
-        # cam_W = batch['2d.world_mat']
 
         # condition = batch['condition']
 
@@ -211,61 +207,72 @@ class Generator3D(object):
         viewbatchsize = 1
         viewbatchnum = int(num_views / viewbatchsize)
         for j in range(batch_size):
-            for vidx in range(viewbatchnum):
-                lower = vidx * viewbatchsize
-                upper = (vidx + 1) * viewbatchsize
+            if not queryiteration:
+                for vidx in range(viewbatchnum):
+                    lower = vidx * viewbatchsize
+                    upper = (vidx + 1) * viewbatchsize
 
-                # Expand shape info to tensors
-                # for all views of the same objects
-                geom_repr = {
-                    'points': mesh_points[j][:4].expand(
-                        viewbatchsize, mesh_points.size(1),
-                        mesh_points.size(2)),
-                    'normals': mesh_normals[j][:4].expand(
-                        viewbatchsize, mesh_normals.size(1),
-                        mesh_normals.size(2)),
-                }
-
-                nocs_points_ = nocs_points[j][lower:upper].to(self.device)
-                nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
-                img_real_ = img_real[j][lower:upper]
-                mask_ = mask[j][lower:upper]
-                random_patches_ = random_patches[j][lower:upper]
-
-                if len(condition_img.size()) == 1:
-                    condition_dgcnn_ = {
-                        'points': condition_dgcnn['points'][j:j + 1].expand(viewbatchsize,
-                                                                            condition_dgcnn['points'].size(1),
-                                                                            condition_dgcnn['points'].size(2)),
-                        'normals': condition_dgcnn['normals'][j:j + 1].expand(viewbatchsize,
-                                                                              condition_dgcnn['normals'].size(1),
-                                                                              condition_dgcnn['normals'].size(2)),
+                    # Expand shape info to tensors
+                    # for all views of the same objects
+                    geom_repr = {
+                        'points': mesh_points[j][:4].expand(
+                            viewbatchsize, mesh_points.size(1),
+                            mesh_points.size(2)),
+                        'normals': mesh_normals[j][:4].expand(
+                            viewbatchsize, mesh_normals.size(1),
+                            mesh_normals.size(2)),
                     }
-                    condition_img_ = condition_img[j:j + 1].expand(viewbatchsize)
-                    # condition_ = condition[j:j+1].expand(viewbatchsize)
-                else:
-                    # condition_ = condition[j:j+1][:4].expand(
-                    #     viewbatchsize, condition.size(1),
-                    #     condition.size(2), condition.size(3)).to(self.device)
-                    condition_dgcnn_ = {
-                        'points': condition_dgcnn['points'][j:j + 1][:4].expand(viewbatchsize,
+
+                    nocs_points_ = nocs_points[j][lower:upper].to(self.device)
+                    nocs_normals_ = nocs_normals[j][lower:upper].to(self.device)
+                    img_real_ = img_real[j][lower:upper]
+                    mask_ = mask[j][lower:upper]
+                    nocs_pretrained_ = nocs_pretrained[j][lower:upper].to(self.device)
+                    nocs_feat_heatmap_ = nocs_feat_heatmap[j][lower:upper].to(self.device)
+                    nocs_eucld_heatmap_ = nocs_eucld_heatmap[j][lower:upper].to(self.device)
+
+                    if len(condition_img.size()) == 1:
+                        condition_dgcnn_ = {
+                            'points': condition_dgcnn['points'][j:j + 1].expand(viewbatchsize,
                                                                                 condition_dgcnn['points'].size(1),
                                                                                 condition_dgcnn['points'].size(2)),
-                        'normals': condition_dgcnn['normals'][j:j + 1][:4].expand(viewbatchsize,
+                            'normals': condition_dgcnn['normals'][j:j + 1].expand(viewbatchsize,
                                                                                   condition_dgcnn['normals'].size(1),
                                                                                   condition_dgcnn['normals'].size(2)),
-                    }
-                    condition_img_ = condition_img[j:j + 1][:4].expand(viewbatchsize,
-                                                                       condition_img.size(1),
-                                                                       condition_img.size(2),
-                                                                       condition_img.size(3)).to(self.device)
-                if not queryiteration:
+                        }
+                        condition_img_ = condition_img[j:j + 1].expand(viewbatchsize)
+                        # condition_ = condition[j:j+1].expand(viewbatchsize)
+                    else:
+                        # condition_ = condition[j:j+1][:4].expand(
+                        #     viewbatchsize, condition.size(1),
+                        #     condition.size(2), condition.size(3)).to(self.device)
+                        condition_dgcnn_ = {
+                            'points': condition_dgcnn['points'][j:j + 1][:4].expand(viewbatchsize,
+                                                                                    condition_dgcnn['points'].size(1),
+                                                                                    condition_dgcnn['points'].size(2)),
+                            'normals': condition_dgcnn['normals'][j:j + 1][:4].expand(viewbatchsize,
+                                                                                      condition_dgcnn['normals'].size(1),
+                                                                                      condition_dgcnn['normals'].size(2)),
+                        }
+                        condition_img_ = condition_img[j:j + 1][:4].expand(viewbatchsize,
+                                                                           condition_img.size(1),
+                                                                           condition_img.size(2),
+                                                                           condition_img.size(3)).to(self.device)
+
                     # Generate images and save
                     self.model.eval()
                     with torch.no_grad():
-                        img_fake = self.model(nocs_points_, nocs_normals_, mask_,
-                                              geom_repr, condition_img_, condition_dgcnn_, random_patches=random_patches_,
-                                              img_real=img_real, queryiteration_cfg=queryiteration_cfg)
+                        img_fake = self.model(
+                                            nocs_points_, nocs_normals_, 
+                                            nocs_pretrained_, nocs_feat_heatmap_, nocs_eucld_heatmap_,
+                                            mask_, geom_repr, condition_img_, condition_dgcnn_,
+                                            img_real=img_real, queryiteration_cfg=queryiteration_cfg)
+
+                    '''
+                        Modify img_fake
+                    '''
+                    # img_fake = torch.sign(img_fake) * torch.exp(torch.abs(img_fake))
+
 
                     '''
                         From __init__.py forward() pass
@@ -299,65 +306,114 @@ class Generator3D(object):
                                     out_dir_fake,
                                     '%s%03d.png' % (model_names[j],
                                                     vidx * viewbatchsize + v)))
+            else:
+                geom_repr = {
+                    'points': mesh_points[j][:4].expand(
+                        viewbatchsize, mesh_points.size(1),
+                        mesh_points.size(2)),
+                    'normals': mesh_normals[j][:4].expand(
+                        viewbatchsize, mesh_normals.size(1),
+                        mesh_normals.size(2)),
+                }
+
+                nocs_points_ = nocs_points.to(self.device)
+                nocs_normals_ = nocs_normals.to(self.device)
+                img_real_ = img_real
+                mask_ = mask.to(self.device)
+                nocs_pretrained_ = nocs_pretrained.to(self.device)
+                nocs_feat_heatmap_ = nocs_feat_heatmap.to(self.device)
+                nocs_eucld_heatmap_ = nocs_eucld_heatmap.to(self.device)
+                viewbatchsize = 1
+
+                if len(condition_img.size()) == 1:
+                    condition_dgcnn_ = {
+                        'points': condition_dgcnn['points'][j:j + 1].expand(viewbatchsize,
+                                                                            condition_dgcnn['points'].size(1),
+                                                                            condition_dgcnn['points'].size(2)),
+                        'normals': condition_dgcnn['normals'][j:j + 1].expand(viewbatchsize,
+                                                                              condition_dgcnn['normals'].size(1),
+                                                                              condition_dgcnn['normals'].size(2)),
+                    }
+                    condition_img_ = condition_img[j:j + 1].expand(viewbatchsize)
+                    # condition_ = condition[j:j+1].expand(viewbatchsize)
                 else:
-                    orig_img = batch['2d.orig_img'].to(self.device)
-                    self.model.eval()
-                    with torch.no_grad():
-                        pred = self.model(nocs_points, nocs_normals, mask,
-                                          geom_repr, condition_img, condition_dgcnn, img_real=img_real,
-                                          queryiteration_cfg=queryiteration_cfg)
+                    # condition_ = condition[j:j+1][:4].expand(
+                    #     viewbatchsize, condition.size(1),
+                    #     condition.size(2), condition.size(3)).to(self.device)
+                    condition_dgcnn_ = {
+                        'points': condition_dgcnn['points'][j:j + 1][:4].expand(viewbatchsize,
+                                                                                condition_dgcnn['points'].size(1),
+                                                                                condition_dgcnn['points'].size(2)),
+                        'normals': condition_dgcnn['normals'][j:j + 1][:4].expand(viewbatchsize,
+                                                                                  condition_dgcnn['normals'].size(1),
+                                                                                  condition_dgcnn['normals'].size(2)),
+                    }
+                    condition_img_ = condition_img[j:j + 1][:4].expand(viewbatchsize,
+                                                                       condition_img.size(1),
+                                                                       condition_img.size(2),
+                                                                       condition_img.size(3)).to(self.device)
 
-                    map = torch.squeeze(mask)
-                    map = torch.reshape(map, (3, -1))
-                    map = map[0, :]
-                    map = torch.nonzero(map)
-                    if not fullqueryimage:
-                        # haven't implemented this yet; would need to winnow map to subsample selection
-                        img_fake, subsample = pred
-                        map = map[subsample]
-                    else:
-                        img_fake = pred
-                    map = map.repeat(1, 3)
+                orig_img = batch['2d.orig_img'].to(self.device)
+                self.model.eval()
+                with torch.no_grad():
+                    pred = self.model(
+                                        nocs_points_, nocs_normals_, 
+                                        nocs_pretrained_, nocs_feat_heatmap_, nocs_eucld_heatmap_,
+                                        mask_, geom_repr, condition_img_, condition_dgcnn_,
+                                        img_real=img_real, queryiteration_cfg=queryiteration_cfg)
 
-                    xsrc = torch.squeeze(img_fake)
-                    xsrc = torch.transpose(xsrc, 0, 1)
-                    import pdb
-                    pdb.set_trace()
+                map = torch.squeeze(mask)
+                map = torch.reshape(map, (3, -1))
+                map = map[0, :]
+                map = torch.nonzero(map)
+                if not fullqueryimage:
+                    # haven't implemented this yet; would need to winnow map to subsample selection
+                    img_fake, subsample = pred
+                    map = map[subsample]
+                else:
+                    img_fake = pred
+                map = map.repeat(1, 3)
+                # img_fake += nocs_pretrained_
+                xsrc = torch.squeeze(img_fake)
+                xsrc = torch.transpose(xsrc, 0, 1)
 
-                    vis = torch.zeros(img_size ** 2, 3, dtype=xsrc.dtype).scatter_(0, map.cpu(), xsrc.cpu())
-                    vis = torch.transpose(vis, 0, 1)
-                    vis = torch.reshape(vis, (3, img_size, img_size))
+                vis = torch.zeros(img_size ** 2, 3, dtype=xsrc.dtype).scatter_(0, map.cpu(), xsrc.cpu())
+                vis = torch.transpose(vis, 0, 1)
+                vis = torch.reshape(vis, (3, img_size, img_size))
 
-                    if len(condition_img.size()) != 1:
-                        save_image(
-                            condition_img[j].cpu(),
-                            os.path.join(out_dir_condition,
-                                         '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
-                                                             str(self.cfg['generation']['cond_view']))))
+                if self.cfg['generation']['cond_view'] is None:
+                    cond_view = 0
 
-                    # orig_img = torch.squeeze(orig_img)
-                    # orig_img = torch.reshape(orig_img, (3, 256, 256))
+                if len(condition_img.size()) != 1:
                     save_image(
-                        torch.squeeze(orig_img),
-                        os.path.join(
-                            out_dir_real,
-                            '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
-                                                str(self.cfg['generation']['cond_view']))))
-                    save_image(
-                        vis.cpu(),
-                        os.path.join(
-                            out_dir_fake,
-                            '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
-                                                str(self.cfg['generation']['cond_view']))))
+                        condition_img[j].cpu(),
+                        os.path.join(out_dir_condition,
+                                     '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                                                         str(cond_view))))
 
-                    if print_pix_L1:
-                        loss = F.l1_loss(img_fake.float(), img_real.float())
-                        # loss = F.l1_loss(img_fake.float(), img_real_subsample.float())
-                        # weighting:
-                        # loss = self.w_pix * loss_pix + self.w_gan * loss_gan
-                        print("     -LOSS:  ", str(loss.item()))
+                # orig_img = torch.squeeze(orig_img)
+                # orig_img = torch.reshape(orig_img, (3, 256, 256))
+                save_image(
+                    torch.squeeze(orig_img),
+                    os.path.join(
+                        out_dir_real,
+                        '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                                            str(cond_view))))
+                save_image(
+                    vis.cpu(),
+                    os.path.join(
+                        out_dir_fake,
+                        '%s_Q%s_C%s.png' % (model_names[j], str(self.cfg['generation']['query_view']),
+                                            str(cond_view))))
 
-                    break
+                if print_pix_L1:
+                    loss = F.l1_loss(img_fake.float(), img_real.float())
+                    # loss = F.l1_loss(img_fake.float(), img_real_subsample.float())
+                    # weighting:
+                    # loss = self.w_pix * loss_pix + self.w_gan * loss_gan
+                    print("     -LOSS:  ", str(loss.item()))
+
+                break
 
     def generate_images_4eval_vae(self, batch, out_dir, model_names):
         '''

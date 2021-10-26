@@ -503,7 +503,7 @@ class NOCSTextureVisualizeField(Field):
             if eucld_heatmap.shape[2] == 4:
                 eucld_heatmap = eucld_heatmap[:, :, :3]
 
-
+            remove_background = False
 
             if texture.dtype == np.uint8:
                 texture = texture.astype(np.float32) / 255
@@ -555,7 +555,7 @@ class NOCSTextureVisualizeField(Field):
             'img': np.stack(texture_all),
             'mask': np.stack(mask_all),
             'nocs_points': np.stack(nocs_all),
-            'nocs_normals': np.stack(normal_all)
+            'nocs_normals': np.stack(normal_all),
             'nocs_pretrained': np.stack(pretrained_all),
             'nocs_feat_heatmap': np.stack(feat_heatmap_all),
             'nocs_eucld_heatmap': np.stack(eucld_heatmap_all)
