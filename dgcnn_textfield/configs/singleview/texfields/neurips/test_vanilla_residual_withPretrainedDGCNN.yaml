@@ -18,7 +18,7 @@ generation:
   # cond_view: 
 test:
   model_file: model_best.pt
-  vis_dir: '/media/andy/Elements/texturefield_results/neurips/vanilla_12dim_input_fullcolor/overfit_test'
+  vis_dir: '/media/andy/Elements/texturefield_results/neurips/ /eval'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

@@ -1,16 +1,16 @@
 method: texnet
 inherit_from: configs/singleview/texfields/neurips/vanilla_3dfuture.yaml
 data:
-  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
-  img_size: 128
+  img_size: 256
 model:
   model_url: 
 generation:
-  batch_size: 6
+  batch_size: 1
 test:
   model_file: model_best.pt
-  vis_dir: '/home/avd/Downloads/.blender/texturefield_results/neurips/vanilla_3dfuture/results_train_testdata_best'
+  vis_dir: '/media/andy/Elements/texturefield_results/neurips/vanilla_3dfuture/eval'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

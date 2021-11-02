@@ -30,13 +30,28 @@ class AffineTransform(object):
         return np.asarray(pointcloud.points).T
 
 class SubsamplePointcloud(object):
-    def __init__(self, N):
+    def __init__(self, N, isNonUniformSampling=True):
         self.N = N
+        self.isNonUniformSampling = isNonUniformSampling
 
     def __call__(self, data):
         data_out = data.copy()
         points = data[None]
         normals = data['normals']
+
+        if 'texture' in data and self.isNonUniformSampling:
+            residual = np.abs(data_out['texture'] - data_out['pretrained'])
+            residual = (residual[0,:]+residual[1,:]+residual[2,:])/3
+            residual /= np.max(residual)
+            N = 2048*8
+            ind = residual.argsort()[-N:]
+            points = points[:,ind]
+            normals = normals[:,ind]
+            data['texture'] = data['texture'][:, ind]
+            data_out['pretrained'] = data['pretrained'][:, ind]
+            data_out['feat_heatmap'] = data['feat_heatmap'][:, ind]
+            data_out['eucld_heatmap'] = data['eucld_heatmap'][:, ind]
+
 
         # np.random.seed(self.N)
         if self.N > points.shape[1]:
@@ -58,6 +73,8 @@ class SubsamplePointcloud(object):
 
         if 'eucld_heatmap' in data:
             data_out['eucld_heatmap'] = data['eucld_heatmap'][:, indices]
+
+
 
         return data_out
 

@@ -86,10 +86,11 @@ class DecoderEachLayerC(nn.Module):
         return out
 
 class DecoderEachLayerCLarger(nn.Module):
-    def __init__(self, c_dim=128, z_dim=128, dim=12,
+    def __init__(self, c_dim=128, z_dim=128, dim=6,
                  hidden_size=128, leaky=True, 
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
+        self.dim = dim
         self.c_dim = c_dim
         self.z_dim = z_dim
         self.eq_lr = eq_lr
@@ -160,7 +161,10 @@ class DecoderEachLayerCLarger(nn.Module):
             cz = z
 
         ## New input
-        p = torch.cat([p, nptr, nfmap, nemap], dim=1)
+        if self.dim == 12:
+            p = torch.cat([p, nptr, nfmap, nemap], dim=1)
+        elif self.dim == 6:
+            p = torch.cat([p, nptr], dim=1)
 
         p = p.type(torch.float)
         net = self.conv_p(p)
@@ -496,7 +500,7 @@ class DecoderEachLayerCLargerLOCALGEO_FiLM(nn.Module):
 
 # Positional Encoding added to original DecoderEachLayerCLarger
 class DecoderPE(nn.Module):
-    def __init__(self, c_dim=128, z_dim=128, dim=3,
+    def __init__(self, c_dim=128, z_dim=128, dim=6,
                  hidden_size=128, leaky=True, 
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
@@ -514,11 +518,12 @@ class DecoderPE(nn.Module):
             self.resnet_actvn = lambda x: F.leaky_relu(x, 0.2)
 
         #!~!\\\
+        self.dim = dim
         self.PEL = 8
-        inputLayer = dim*self.PEL*2
+        inputLayer = self.dim*self.PEL*2
         self.max_posenc_log_scale =  8                
         bvals = 2.**np.arange(self.max_posenc_log_scale)
-        bvals = np.reshape(np.eye(3)*bvals[:,None,None], [len(bvals)*3, 3])
+        bvals = np.reshape(np.eye(self.dim)*bvals[:,None,None], [len(bvals)*self.dim, self.dim])
         avals = np.ones((bvals.shape[0]))
         self.bvals = torch.from_numpy(bvals).cuda()
         self.avals = torch.from_numpy(avals).cuda()
@@ -565,7 +570,7 @@ class DecoderPE(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_out.weight)
 
-    def forward(self, p, geom_descr, image_descr, **kwargs):
+    def forward(self, p, nptr, nfmap, nemap, geom_descr, image_descr, **kwargs):
         c = geom_descr['global']
         z = image_descr['global']
 
@@ -577,10 +582,15 @@ class DecoderPE(nn.Module):
         else:
             cz = torch.cat([c, z], dim=1) # concat global features
 
-        #!~!\\\
+        ## New input
+        if self.dim == 12:
+            p = torch.cat([p, nptr, nfmap, nemap], dim=1)
+        elif self.dim == 6:
+            p = torch.cat([p, nptr], dim=1)
+
         osize = p.shape
         pts_flat = p.permute(2,0,1)
-        pts_flat = torch.reshape(pts_flat,(-1,3))
+        pts_flat = torch.reshape(pts_flat,(-1,self.dim))
         pts_flat = pts_flat.type(torch.float)
         pts_flat = torch.cat((self.avals * \
                               torch.sin(torch.matmul(pts_flat,
@@ -588,9 +598,10 @@ class DecoderPE(nn.Module):
                               self.avals * \
                               torch.cos(torch.matmul(pts_flat,
                                                      torch.transpose(self.bvals, 0, 1).float()))), axis=-1)
-        
-        pts_flat = torch.reshape(pts_flat,(osize[2],osize[0],3*self.PEL*2))
+
+        pts_flat = torch.reshape(pts_flat,(osize[2],osize[0],self.dim*self.PEL*2))
         pts_flat = pts_flat.permute(1,2,0)        
+
         #pts_flat = np.concatenate([self.avals * np.sin(pts_flat @ self.bvals.T), 
         #                           self.avals * np.cos(pts_flat @ self.bvals.T)], axis=-1)
         net = self.conv_p(pts_flat.float())

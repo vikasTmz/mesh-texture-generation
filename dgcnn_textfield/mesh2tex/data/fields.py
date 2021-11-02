@@ -451,12 +451,12 @@ class NOCSTextureVisualizeField(Field):
         feat_heatmap_all = []
         eucld_heatmap_all = []
 
-        # _ids = [i for i in range(len(files_texture))]
+        _ids = [i for i in range(len(files_texture))]
         # random.shuffle(_ids)
         if self.mode == "test":
             _ids = [i for i in range(len(files_texture))]
-        else:
-            _ids = [2]
+        # else:
+        #     _ids = [2]
 
         for i in _ids:
             filename_texture = files_texture[i]

@@ -292,15 +292,15 @@ class Trainer(BaseTrainer):
         # y = y.cpu().data.numpy()
         # plt.scatter(x, y,color='r')
 
-        residual = img_real - nocs_pretrained
-
+        # img_real = img_real - nocs_pretrained
+        # img_real += 1
 
         # y = (residual[0,0,:] + residual[0,1,:] + residual[0,2,:]) / 3
         # y,_ = torch.sort(y[indices])
         # y = y.cpu().data.numpy()
         # plt.scatter(x, y, color='b')
 
-        residual = torch.sgn(residual) * torch.log(torch.abs(residual))
+        # residual = torch.sgn(residual) * torch.log(torch.abs(residual))
         # residual /= torch.max(torch.abs(residual))
 
         # y = (residual[0,0,:] + residual[0,1,:] + residual[0,2,:]) / 3
@@ -408,8 +408,9 @@ class Trainer(BaseTrainer):
         
         # Derive metrics
         # ToDo: Iterate over 2048 points to compute this
-        residual = img_real - nocs_pretrained
-        residual = torch.sgn(residual) * torch.log(torch.abs(residual))
+        # img_real = img_real - nocs_pretrained
+        # img_real += 1
+        # residual = torch.sgn(residual) * torch.log(torch.abs(residual))
 
         loss_val = self.compute_loss(img_fake, img_real)
         ssim, l1 = 0.0, 0.0 #SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
@@ -432,6 +433,7 @@ class Trainer(BaseTrainer):
         nocs_eucld_heatmap = batch['2d.nocs_eucld_heatmap'].to(self.device, dtype=torch.float)
 
         img_real = batch['2d.img'].to(self.device)
+        mask = batch['2d.mask'].to(self.device)
         mesh_repr = geometry.get_representation(batch, self.device)
 
         condition_img = batch['condition.img'].to(self.device)
@@ -459,6 +461,9 @@ class Trainer(BaseTrainer):
 
             nocs_points_ = nocs_points[j]
             nocs_normals_ = nocs_normals[j]
+            nocs_pretrained_ = nocs_pretrained[j]
+            nocs_feat_heatmap_ = nocs_feat_heatmap[j]
+            nocs_eucld_heatmap_ = nocs_eucld_heatmap[j]
 
             img_real_ = img_real[j]
             mask_ = mask[j]
@@ -493,6 +498,7 @@ class Trainer(BaseTrainer):
             #~~~//////////
 
             # save real images
+            # img_real_ = torch.abs(img_real_ - nocs_pretrained_.view(img_real_.size()))
             save_image(img_real_,
                        os.path.join(self.vis_dir, 'real_%i.png' % j))
 
@@ -500,13 +506,18 @@ class Trainer(BaseTrainer):
             # predict fake images and save
             self.model_g.eval()
             with torch.no_grad():
-                img_fake = self.model_g(nocs_points_, nocs_normals_, mask_,
-                                        geom_repr, condition_img_, condition_dgcnn_, random_patches=random_patches_)
+                img_fake = self.model_g(
+                                        nocs_points_, nocs_normals_, 
+                                            nocs_pretrained_, nocs_feat_heatmap_, nocs_eucld_heatmap_,
+                                            mask_, geom_repr, condition_img_, condition_dgcnn_,
+                                            img_real=img_real, queryiteration_cfg=None
+                                        )
 
             '''
                 From __init__.py forward() pass
             '''
             bs, _, N, M = mask_.size()
+            img_fake = img_fake - 1 + nocs_pretrained_
             img_fake = img_fake.view(bs, 3, N, M)
             x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
             img_fake = (mask_ * img_fake.double()) + (1 - mask_) * x_bg.double()

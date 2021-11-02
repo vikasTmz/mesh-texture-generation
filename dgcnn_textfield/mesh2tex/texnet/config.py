@@ -173,9 +173,9 @@ def get_dataset(mode, cfg, input_sampling=True):
     #     data.ResizeImage((img_size, img_size), order=0),
     # ])
 
-    pcl_transform = [data.SubsamplePointcloud(pc_subsampling)]
-    cond_transform = [data.SubsamplePointcloud(cond_subsampling)]
-    texfield_transform = [data.SubsamplePointcloud(texfield_subsampling)]
+    pcl_transform = [data.SubsamplePointcloud(pc_subsampling, False)]
+    cond_transform = [data.SubsamplePointcloud(cond_subsampling, False)]
+    texfield_transform = [data.SubsamplePointcloud(texfield_subsampling, True)]
 
     # if pcl_knn is not None:
         # pcl_transform += [data.ComputeKNNPointcloud(pcl_knn)]
@@ -200,7 +200,9 @@ def get_dataset(mode, cfg, input_sampling=True):
     elif mode == 'val_eval':
         fields = {
             '2d': data.NOCSTextureField(
-                'image', None, texfield_transform, 'png',
+                'image', None,
+                transforms.Compose([data.SubsamplePointcloud(texfield_subsampling, False)]),
+                'png',
                 'png', random_view=True, affine_transform=affine_transform),
             'pointcloud': data.PointCloudField('pointcloud.npz', pcl_transform),
             'condition': data.NOCSConditionalImagesField('input_image',
@@ -212,7 +214,7 @@ def get_dataset(mode, cfg, input_sampling=True):
         mode_ = 'val'
         fields = {
             '2d': data.NOCSTextureVisualizeField(
-                'visualize/image',
+                'image',
                 transform_img, 'png',
                 'png', random_view=True
                 ),
