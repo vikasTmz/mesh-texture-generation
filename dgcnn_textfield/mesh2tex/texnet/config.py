@@ -104,11 +104,11 @@ def get_optimizers(models, cfg):
 
     lr_g = cfg['training']['lr_g']
     lr_d = cfg['training']['lr_d']
-    # optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g)
-    # optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d)
+    optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g)
+    optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d)
 
-    optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g, weight_decay=1E-5)
-    optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d, weight_decay=1E-5)
+    #optimizer_g = optim.RMSprop(model_g.parameters(), lr=lr_g, weight_decay=1E-5)
+    #optimizer_d = optim.RMSprop(model_d.parameters(), lr=lr_d, weight_decay=1E-5)
 
 
     optimizers = {
@@ -175,7 +175,7 @@ def get_dataset(mode, cfg, input_sampling=True):
 
     pcl_transform = [data.SubsamplePointcloud(pc_subsampling, False)]
     cond_transform = [data.SubsamplePointcloud(cond_subsampling, False)]
-    texfield_transform = [data.SubsamplePointcloud(texfield_subsampling, True)]
+    texfield_transform = [data.SubsamplePointcloud(texfield_subsampling, False)]
 
     # if pcl_knn is not None:
         # pcl_transform += [data.ComputeKNNPointcloud(pcl_knn)]

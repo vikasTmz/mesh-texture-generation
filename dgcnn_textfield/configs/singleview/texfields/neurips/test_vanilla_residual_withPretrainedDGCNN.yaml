@@ -1,5 +1,5 @@
 method: texnet
-inherit_from: configs/singleview/texfields/neurips/vanilla_residual_withPretrainedDGCNN.yaml
+inherit_from: configs/singleview/texfields/neurips/vanilla_residual_withPretrainedDGCNN_temp.yaml
 data:
   path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
@@ -18,7 +18,7 @@ generation:
   # cond_view: 
 test:
   model_file: model_best.pt
-  vis_dir: '/media/andy/Elements/texturefield_results/neurips/ /eval'
+  vis_dir: '/media/andy/Elements/texturefield_results/neurips/pretrained/test_full'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

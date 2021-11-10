@@ -292,7 +292,7 @@ class Trainer(BaseTrainer):
         # y = y.cpu().data.numpy()
         # plt.scatter(x, y,color='r')
 
-        # img_real = img_real - nocs_pretrained
+        img_real = img_real - nocs_pretrained
         # img_real += 1
 
         # y = (residual[0,0,:] + residual[0,1,:] + residual[0,2,:]) / 3
@@ -412,7 +412,7 @@ class Trainer(BaseTrainer):
         # img_real += 1
         # residual = torch.sgn(residual) * torch.log(torch.abs(residual))
 
-        loss_val = self.compute_loss(img_fake, img_real)
+        loss_val = self.compute_loss(img_fake + nocs_pretrained, img_real)
         ssim, l1 = 0.0, 0.0 #SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = 0.0 #feature_l1.calculate_feature_l1_given_tensors(
             # img_fake, img_real, img_real.size(0), True, 2048)
@@ -517,7 +517,7 @@ class Trainer(BaseTrainer):
                 From __init__.py forward() pass
             '''
             bs, _, N, M = mask_.size()
-            img_fake = img_fake - 1 + nocs_pretrained_
+            img_fake = img_fake + nocs_pretrained_
             img_fake = img_fake.view(bs, 3, N, M)
             x_bg = torch.zeros_like(img_fake) # ToDo : check white_bg condition
             img_fake = (mask_ * img_fake.double()) + (1 - mask_) * x_bg.double()

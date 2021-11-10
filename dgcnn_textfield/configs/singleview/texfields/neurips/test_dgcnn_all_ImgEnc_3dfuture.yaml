@@ -1,16 +1,24 @@
 method: texnet
 inherit_from: configs/singleview/texfields/neurips/dgcnn_all_ImgEnc_3dfuture.yaml
 data:
-  path_shapes: /home/avd/Downloads/.blender/TextureField_3D_FUTURE
+  path_shapes: /media/andy/Elements/TextureField_3D_FUTURE
   dataset_imgs_type: image_folder
-  img_size: 128
+  img_size: 256
 model:
   model_url: 
 generation:
-  batch_size: 6
+  batch_size: 1
+  queryiteration: True #iterate over randomly ordered non-background subsamples of query points to construct visualization
+  setquerysize: 2048 #standard size of randomly ordered subsamples of query points used in queryiteration
+  fullqueryimage: True #generate entire image (rather than a random subsample of query points with size querysize)
+  # # print_pix_L1: True #print masked L1 pixel loss of predicted texture (along with each subsample's L1 loss)
+  query_dir: 'image' # image (train query), input_image (train condition), visualize/image (vis query)
+  cond_dir: 'input_image' # image (train query), input_image (train condition), visualize/image (vis query)
+  query_view: 4 # which image selected for query view? (0,1,...) if commented out, then random
+  cond_view: 
 test:
   model_file: model_best.pt
-  vis_dir: '/media/andy/Elements/out/3dfuture_chair/neurips/dgcnn_all_ImgEnc_3dfuture/results_train_test_data_best'
+  vis_dir: '/media/andy/Elements/texturefield_results/neurips/dgcnn_all_ImgEnc_3dfuture/test_new'
   dataset_split: 'test_vis' 
   with_occnet: False
   generation_mode: 'HD'

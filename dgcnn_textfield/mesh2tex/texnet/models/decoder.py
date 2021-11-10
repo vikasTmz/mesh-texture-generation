@@ -86,7 +86,7 @@ class DecoderEachLayerC(nn.Module):
         return out
 
 class DecoderEachLayerCLarger(nn.Module):
-    def __init__(self, c_dim=128, z_dim=128, dim=6,
+    def __init__(self, c_dim=128, z_dim=128, dim=3,
                  hidden_size=128, leaky=True, 
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
@@ -165,6 +165,10 @@ class DecoderEachLayerCLarger(nn.Module):
             p = torch.cat([p, nptr, nfmap, nemap], dim=1)
         elif self.dim == 6:
             p = torch.cat([p, nptr], dim=1)
+        elif self.dim == 7:
+            nemap = (nemap[:,0,:] + nemap[:,1,:] + nemap[:,2,:]) / 3
+            nemap = nemap[:,None,:]
+            p = torch.cat([p, nptr, nemap], dim=1)
 
         p = p.type(torch.float)
         net = self.conv_p(p)
@@ -183,10 +187,15 @@ class DecoderEachLayerCLarger(nn.Module):
         net = net + self.fc_cz_6(cz).unsqueeze(2)
         net = self.block6(net)
 
-        out = self.conv_out(self.actvn(net))
-        out = torch.sigmoid(out)
+        if self.dim == 3:
+            out = self.conv_out(self.actvn(net))
+            out = torch.sigmoid(out)
 
-        #raise SystemExit('check')
+        # NEW
+        if self.dim == 7:
+            out = self.conv_out(net)
+            out = torch.sigmoid(out)*2 - 1
+
         return out
 
 
@@ -250,7 +259,7 @@ class DecoderEachLayerCLargerLOCALGEO(nn.Module):
         # Initialization
         nn.init.zeros_(self.conv_out.weight)
 
-    def forward(self, p, geom_descr, image_descr):
+    def forward(self, p, nptr, nfmap, nemap, geom_descr, image_descr, **kwargs):
         c = geom_descr['global']
         local_c = geom_descr['local']
         z = image_descr['global']
@@ -500,7 +509,7 @@ class DecoderEachLayerCLargerLOCALGEO_FiLM(nn.Module):
 
 # Positional Encoding added to original DecoderEachLayerCLarger
 class DecoderPE(nn.Module):
-    def __init__(self, c_dim=128, z_dim=128, dim=6,
+    def __init__(self, c_dim=128, z_dim=128, dim=7,
                  hidden_size=128, leaky=True, 
                  resnet_leaky=True, eq_lr=False):
         super().__init__()
@@ -587,6 +596,10 @@ class DecoderPE(nn.Module):
             p = torch.cat([p, nptr, nfmap, nemap], dim=1)
         elif self.dim == 6:
             p = torch.cat([p, nptr], dim=1)
+        elif self.dim == 7:
+            nemap = (nemap[:,0,:] + nemap[:,1,:] + nemap[:,2,:]) / 3
+            nemap = nemap[:,None,:]
+            p = torch.cat([p, nptr, nemap], dim=1)
 
         osize = p.shape
         pts_flat = p.permute(2,0,1)
@@ -621,9 +634,11 @@ class DecoderPE(nn.Module):
         net = net + self.fc_cz_6(cz).unsqueeze(2)
         net = self.block6(net)
 
-        out = self.conv_out(self.actvn(net))
-        out = torch.sigmoid(out)
-        #raise SystemExit('check')
+        out = self.conv_out(net)
+        # out = self.conv_out(self.actvn(net))
+        # modified sigmoid
+        # out = torch.sigmoid(out)*2 - 1
+        out = torch.clamp(out, min=-1, max=1)
 
         return out
     

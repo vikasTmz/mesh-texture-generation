@@ -266,7 +266,7 @@ class Generator3D(object):
                                             nocs_points_, nocs_normals_, 
                                             nocs_pretrained_, nocs_feat_heatmap_, nocs_eucld_heatmap_,
                                             mask_, geom_repr, condition_img_, condition_dgcnn_,
-                                            img_real=img_real, queryiteration_cfg=queryiteration_cfg)
+                                            img_real=img_real_, queryiteration_cfg=queryiteration_cfg)
 
                     '''
                         Modify img_fake
@@ -278,6 +278,7 @@ class Generator3D(object):
                         From __init__.py forward() pass
                     '''
                     bs, _, N, M = mask_.size()
+                    img_fake = nocs_pretrained_
                     img_fake = img_fake.view(bs, 3, N, M)
                     x_bg = torch.zeros_like(img_fake)  # ToDo : check white_bg condition
                     img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
