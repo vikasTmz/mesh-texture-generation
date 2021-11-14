@@ -86,7 +86,7 @@ class DecoderEachLayerC(nn.Module):
         return out
 
 class DecoderEachLayerCLarger(nn.Module):
-    def __init__(self, c_dim=128, z_dim=128, dim=3,
+    def __init__(self, c_dim=128, z_dim=128, dim=7,
                  hidden_size=128, leaky=True, 
                  resnet_leaky=True, eq_lr=False):
         super().__init__()

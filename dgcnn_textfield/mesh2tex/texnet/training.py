@@ -283,35 +283,9 @@ class Trainer(BaseTrainer):
         loss_pix = 0
         loss_gan = 0
 
-        # K = img_real.size(2)
-        # indices = range(img_real.size(2)) #torch.tensor(random.sample(range(img_real.size(2)), K))
-        # x = np.arange(K).astype(np.int)
 
-        # y = (img_real[0,0,:] + img_real[0,1,:] + img_real[0,2,:]) / 3
-        # y,_ = torch.sort(y[indices])
-        # y = y.cpu().data.numpy()
-        # plt.scatter(x, y,color='r')
+        # img_real = img_real - nocs_pretrained
 
-        img_real = img_real - nocs_pretrained
-        # img_real += 1
-
-        # y = (residual[0,0,:] + residual[0,1,:] + residual[0,2,:]) / 3
-        # y,_ = torch.sort(y[indices])
-        # y = y.cpu().data.numpy()
-        # plt.scatter(x, y, color='b')
-
-        # residual = torch.sgn(residual) * torch.log(torch.abs(residual))
-        # residual /= torch.max(torch.abs(residual))
-
-        # y = (residual[0,0,:] + residual[0,1,:] + residual[0,2,:]) / 3
-        # y,_ = torch.sort(y[indices])
-        # y = y.cpu().data.numpy()
-        # plt.scatter(x, y, color='g')
-        # random.seed(torch.mean(img_real[0,0,:]))
-        # filename = str(random.randint(0, 999))#''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
-        # print(filename)
-        # plt.savefig('plt_combined_%s.png'%(filename))
-        # plt.clf()
 
         if self.pix_loss is True:
             loss_pix = self.compute_loss(img_fake, img_real)
@@ -396,23 +370,8 @@ class Trainer(BaseTrainer):
                             condition_img, condition_dgcnn
                 )
 
-        # batch_size, _, N, M = mask.size()
-        # img_fake = img_fake.view(batch_size, 3, N, M)
-        # img_real = img_real.view(batch_size, 3, N, M)
-        # nocs_pretrained = nocs_pretrained.view(batch_size, 3, N, M)
 
-        # x_bg = torch.zeros_like(img_fake) # ToDo
-        # img_fake = (mask * img_fake) + (1 - mask) * x_bg
-        # img_real = (mask * img_real) + (1 - mask) * x_bg
-        # nocs_pretrained = (mask * nocs_pretrained) + (1 - mask) * x_bg
-        
-        # Derive metrics
-        # ToDo: Iterate over 2048 points to compute this
-        # img_real = img_real - nocs_pretrained
-        # img_real += 1
-        # residual = torch.sgn(residual) * torch.log(torch.abs(residual))
-
-        loss_val = self.compute_loss(img_fake + nocs_pretrained, img_real)
+        loss_val = self.compute_loss(img_fake, img_real)
         ssim, l1 = 0.0, 0.0 #SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = 0.0 #feature_l1.calculate_feature_l1_given_tensors(
             # img_fake, img_real, img_real.size(0), True, 2048)

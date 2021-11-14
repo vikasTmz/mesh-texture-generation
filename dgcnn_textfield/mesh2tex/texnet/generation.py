@@ -278,35 +278,51 @@ class Generator3D(object):
                         From __init__.py forward() pass
                     '''
                     bs, _, N, M = mask_.size()
-                    img_fake = nocs_pretrained_
+                    # img_fake += nocs_pretrained_
                     img_fake = img_fake.view(bs, 3, N, M)
                     x_bg = torch.zeros_like(img_fake)  # ToDo : check white_bg condition
                     img_fake = (mask_ * img_fake) + (1 - mask_) * x_bg
 
                     if len(condition_img.size()) != 1:
-                        # save_image(
-                        #     condition_img[j].cpu(),
-                        #     os.path.join(out_dir_condition,
-                        #                  '%s.png' % (model_names[j])))
+                        save_image(
+                            condition_img[j].cpu(),
+                            os.path.join(out_dir_condition,
+                                         '%s.png' % (model_names[j])))
 
                         for v in range(viewbatchsize):
-                            condition_img_resize = condition_img[j].cpu()
-                            img_real_resize = img_real_[v].cpu().data.numpy()
-                            img_real_resize = np.transpose(img_real_resize, (1, 2, 0))
-                            img_real_resize = torch.from_numpy(
-                                cv2.resize(img_real_resize, (256, 256), interpolation=cv2.INTER_AREA))
-                            img_fake_resize = img_fake[v].cpu().data.numpy()
-                            img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
-                            img_fake_resize = torch.from_numpy(
-                                cv2.resize(img_fake_resize, (256, 256), interpolation=cv2.INTER_AREA))
-                            print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
-                            save_image(torch.hstack((condition_img_resize,
-                                                     img_real_resize.permute(2, 0, 1),
-                                                     img_fake_resize.permute(2, 0, 1)))
-                                       , os.path.join(
+                            # condition_img_resize = condition_img[j].cpu()
+                            # img_real_resize = img_real_[v].cpu().data.numpy()
+                            # img_real_resize = np.transpose(img_real_resize, (1, 2, 0))
+                            # img_real_resize = torch.from_numpy(
+                            #     cv2.resize(img_real_resize, (256, 256), interpolation=cv2.INTER_AREA))
+                            # img_fake_resize = img_fake[v].cpu().data.numpy()
+                            # img_fake_resize = np.transpose(img_fake_resize, (1, 2, 0))
+                            # img_fake_resize = torch.from_numpy(
+                            #     cv2.resize(img_fake_resize, (256, 256), interpolation=cv2.INTER_AREA))
+                            # print(torch.nn.functional.l1_loss(img_fake_resize.float(), img_real_resize.float()))
+                            # save_image(torch.hstack((condition_img_resize,
+                            #                          img_real_resize.permute(2, 0, 1),
+                            #                          img_fake_resize.permute(2, 0, 1)))
+                            #            , os.path.join(
+                            #         out_dir_fake,
+                            #         '%s%03d.png' % (model_names[j],
+                            #                         vidx * viewbatchsize + v)))
+
+
+                            save_image(
+                                torch.squeeze(img_real_[v].cpu()),
+                                os.path.join(
+                                    out_dir_real,
+                                    '%s%03d.png' % (model_names[j],
+                                                    vidx * viewbatchsize + v)))
+                            save_image(
+                                torch.squeeze(img_fake[v].cpu()),
+                                os.path.join(
                                     out_dir_fake,
                                     '%s%03d.png' % (model_names[j],
                                                     vidx * viewbatchsize + v)))
+
+
             else:
                 geom_repr = {
                     'points': mesh_points[j][:4].expand(
