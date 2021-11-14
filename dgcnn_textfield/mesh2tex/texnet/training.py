@@ -284,7 +284,7 @@ class Trainer(BaseTrainer):
         loss_gan = 0
 
 
-        # img_real = img_real - nocs_pretrained
+        img_real = img_real - nocs_pretrained
 
 
         if self.pix_loss is True:
@@ -371,7 +371,7 @@ class Trainer(BaseTrainer):
                 )
 
 
-        loss_val = self.compute_loss(img_fake, img_real)
+        loss_val = self.compute_loss(img_fake + nocs_pretrained, img_real)
         ssim, l1 = 0.0, 0.0 #SSIM.calculate_ssim_l1_given_tensor(img_fake, img_real)
         featl1 = 0.0 #feature_l1.calculate_feature_l1_given_tensors(
             # img_fake, img_real, img_real.size(0), True, 2048)
